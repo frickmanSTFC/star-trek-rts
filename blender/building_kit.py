@@ -350,6 +350,99 @@ def pipe(name, pts, radius, material, parent, segs=10, joints=True):
             sphere(f"{name}J{i}", radius * 1.18, p, material, parent, 8)
 
 
+def bent_pipe(name, pts, radius, material, parent, bend=2.5, segs=16, flange=True, welds=True):
+    """A pipe along a polyline with smooth elbows (bend radius = bend x pipe radius), swept as one mesh,
+    with a flange ring at each end and a weld ring where each elbow meets a straight run."""
+    pts = [Vector(p) for p in pts]
+    path, seams = [pts[0]], []
+    for i in range(1, len(pts) - 1):
+        a, p, b = pts[i - 1], pts[i], pts[i + 1]
+        d1, d2 = (p - a).normalized(), (b - p).normalized()
+        theta = math.acos(max(-1.0, min(1.0, d1.dot(d2))))
+        if theta < 1e-3:
+            path.append(p)
+            continue
+        t = min(radius * bend * math.tan(theta / 2), (p - a).length / 2, (b - p).length / 2)
+        br = t / math.tan(theta / 2)
+        n = (d2 - d1 * d1.dot(d2)).normalized()
+        c = p - d1 * t + n * br
+        m = max(4, int(theta / (math.pi / 2) * 10))
+        arc = [c + (-n * math.cos(theta * k / m) + d1 * math.sin(theta * k / m)) * br for k in range(m + 1)]
+        seams += [(arc[0], d1), (arc[-1], d2)]
+        path += arc
+    path.append(pts[-1])
+    path = [q for j, q in enumerate(path) if j == 0 or (q - path[j - 1]).length > 1e-5]
+    # rings swept along the path, frames carried by parallel transport so the tube never twists
+    tang = [(path[min(j + 1, len(path) - 1)] - path[max(j - 1, 0)]).normalized() for j in range(len(path))]
+    side = tang[0].orthogonal().normalized()
+    bm = bmesh.new()
+    rings = []
+    for j, (q, tg) in enumerate(zip(path, tang)):
+        if j:
+            side = tang[j - 1].rotation_difference(tg) @ side
+        up = tg.cross(side)
+        rings.append([bm.verts.new(q + (side * math.cos(2 * math.pi * k / segs) + up * math.sin(2 * math.pi * k / segs)) * radius)
+                      for k in range(segs)])
+    for r0, r1 in zip(rings, rings[1:]):
+        for k in range(segs):
+            bm.faces.new((r0[k], r0[(k + 1) % segs], r1[(k + 1) % segs], r1[k]))
+    bm.faces.new(list(reversed(rings[0])))
+    bm.faces.new(rings[-1])
+    bm.normal_update()
+    o = mesh_object(name, bm, material, parent, smooth=True)
+    for j, (q, d) in enumerate(seams if welds else []):
+        strut(f"{name}Weld{j}", q - d * 0.02, q + d * 0.02, radius * 1.08, material, parent, segs)
+    if flange:
+        strut(f"{name}FlangeA", pts[0], pts[0] + (pts[1] - pts[0]).normalized() * 0.07, radius * 1.35, material, parent, segs)
+        strut(f"{name}FlangeB", pts[-1] - (pts[-1] - pts[-2]).normalized() * 0.07, pts[-1], radius * 1.35, material, parent, segs)
+    return o
+
+
+def grating(name, size, centre, material, parent, along="y", pitch=0.05, cross=0.2, bar=0.012, rim=0.03):
+    """Open bar grating (walkways, stair treads) as one mesh: a rim frame, bearing bars running `along` x or y
+    every `pitch`, and cross rods every `cross` with their tops flush, so the holes show through."""
+    sx, sy, sz = size
+    bm = bmesh.new()
+
+    def piece(c, s):
+        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(Vector(c)) @ Matrix.Diagonal((*s, 1.0)))
+
+    for s in (-1, 1):
+        piece((0, s * (sy - rim) / 2, 0), (sx, rim, sz))
+        piece((s * (sx - rim) / 2, 0, 0), (rim, sy - 2 * rim, sz))
+    ix, iy = sx - 2 * rim, sy - 2 * rim
+    span, width = (iy, ix) if along == "y" else (ix, iy)
+    for kind, gap, length, h in (("bar", pitch, span, sz), ("rod", cross, width, sz * 0.5)):
+        n = max(1, round((width if kind == "bar" else span) / gap))
+        for i in range(1, n):
+            off = -(width if kind == "bar" else span) / 2 + i * (width if kind == "bar" else span) / n
+            z = (sz - h) / 2
+            runs_y = (along == "y") == (kind == "bar")
+            piece((0, off, z) if not runs_y else (off, 0, z), (length, bar, h) if not runs_y else (bar, length, h))
+    return mesh_object(name, bm, material, parent, Vector(centre))
+
+
+def diamond_plate(name, size, centre, material, parent, pitch=0.11, lug=(0.09, 0.022, 0.008), margin=0.04):
+    """Tread plate: a slab with raised lozenge lugs on top, turned +-45 degrees in a checker pattern."""
+    sx, sy, sz = size
+    L, W, H = lug
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((sx, sy, sz, 1.0)))
+    nx, ny = int((sx - 2 * margin) / pitch), int((sy - 2 * margin) / pitch)
+    for i in range(nx):
+        for j in range(ny):
+            c = Vector((-(nx - 1) * pitch / 2 + i * pitch, -(ny - 1) * pitch / 2 + j * pitch, sz / 2))
+            a = math.radians(45 if (i + j) % 2 else -45)
+            u, v, up = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), 0)), Vector((0, 0, H))
+            base = [bm.verts.new(c + d) for d in (u * L / 2, v * W / 2, -u * L / 2, -v * W / 2)]
+            top = [bm.verts.new(c + up + d) for d in (u * L * 0.42, v * W * 0.3, -u * L * 0.42, -v * W * 0.3)]
+            bm.faces.new(top)
+            for k in range(4):
+                bm.faces.new((base[k], base[(k + 1) % 4], top[(k + 1) % 4], top[k]))
+    bm.normal_update()
+    return mesh_object(name, bm, material, parent, Vector(centre))
+
+
 def sagging(name, a, b, sag, radius, material, parent, n=6, segs=5):
     """A cable hanging from a to b (a parabola `sag` below the chord at the middle)."""
     a, b = Vector(a), Vector(b)
