@@ -1,0 +1,3 @@
+# Data files keep LF on every machine: tests patch multi-line text in them, and the
+# data fingerprint/pack should not depend on the checkout.
+data/** text eol=lf
