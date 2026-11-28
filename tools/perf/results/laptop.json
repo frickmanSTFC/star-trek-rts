@@ -1,0 +1,22 @@
+{
+  "name": "laptop",
+  "when": "2026-11-28 14:33",
+  "system": "Windows-10-10.0.26200-SP0",
+  "cpu": "AMD Ryzen AI 7 PRO 350 w/ Radeon 860M",
+  "cores": 16,
+  "jobs": {
+    "build": 21.5,
+    "test": 219.8,
+    "balance": 3.8,
+    "model": 15.6,
+    "render_cpu": 47.3,
+    "render_gpu": 32.6
+  },
+  "notes": {
+    "test": "Passed!  - Failed:     0, Passed:  1009, Skipped:     0, Total:  1009, Duration: 3 m 36 s - FinalFrontier.Sim.Tests.dll (net8.0)",
+    "render_cpu": "CPU",
+    "render_gpu": "GPU HIP: AMD Radeon(TM) 860M Graphics"
+  },
+  "dotnet": "10.0.403",
+  "blender": "C:\\Program Files\\Blender Foundation\\Blender 5.2\\blender.exe"
+}
