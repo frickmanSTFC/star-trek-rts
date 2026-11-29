@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The six habitat marks</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Saira+Condensed:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0f16}
+a{color:#f2a65a}a:hover{color:#ffc58a}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; padding: 32px 40px; background: #0b0f16; color: #e6edf5; font-family: Inter, sans-serif; display: flex; flex-direction: column; gap: 22px">
+  <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <div style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 0.14em; color: #f2a65a">PREFAB HABITAT · DAWN OF WARP</div>
+      <h1 style="margin: 0; font-family: 'Saira Condensed', sans-serif; font-weight: 700; font-size: 38px; letter-spacing: 0.02em">Six marks, one hex</h1>
+      <div style="font-size: 15px; color: #a9b8cc">Each mark is an upgrade in place. Research unlocks the next one, and each tech also helps every habitat already standing.</div>
+    </div>
+    <div style="display: flex; gap: 8px" role="group" aria-label="Faction">
+      <sc-for list="{{ factions }}" as="f" hint-placeholder-count="4">
+        <button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button>
+      </sc-for>
+    </div>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; flex-grow: 1">
+    <sc-for list="{{ marks }}" as="m" hint-placeholder-count="6">
+      <div style="background: #121a26; border: 1px solid #263449; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 10px">
+        <img src="{{ m.img }}" alt="{{ m.alt }}" style="width: 100%; height: 118px; object-fit: cover; border-radius: 6px; background: #1b2636">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <div style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.12em; color: #f2a65a">{{ m.code }}</div>
+          <div style="font-family: 'Saira Condensed', sans-serif; font-weight: 700; font-size: 22px; line-height: 1.1">{{ m.name }}</div>
+        </div>
+        <div style="display: grid; grid-template-columns: auto 1fr; column-gap: 10px; row-gap: 4px; font-size: 13px">
+          <span style="color: #8fa3bd">Crew</span><span style="text-align: right; font-weight: 600">{{ m.crew }}</span>
+          <span style="color: #8fa3bd">Lasts alone</span><span style="text-align: right; font-weight: 600">{{ m.lasts }}</span>
+          <span style="color: #8fa3bd">Toughness</span><span style="text-align: right; font-weight: 600">{{ m.tough }}</span>
+        </div>
+        <div style="height: 6px; border-radius: 3px; background: #1f2b3d; overflow: hidden" aria-hidden="true">
+          <div style="{{ m.barStyle }}"></div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 2px">
+          <div style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 12px; letter-spacing: 0.12em; color: #8fa3bd">NEEDS RESEARCH</div>
+          <sc-if value="{{ m.noNeeds }}" hint-placeholder-val="{{ false }}">
+            <div style="font-size: 12px; color: #a9b8cc">Nothing: ready at landing</div>
+          </sc-if>
+          <sc-for list="{{ m.needs }}" as="n" hint-placeholder-count="2">
+            <div style="font-size: 12px; line-height: 1.25; padding: 4px 7px; border-radius: 5px; background: #1a2a3c; color: #9fdcff; border: 1px solid #2c4864">{{ n }}</div>
+          </sc-for>
+        </div>
+        <div style="margin-top: auto; font-size: 12px; color: #a9b8cc; line-height: 1.35">{{ m.adds }}</div>
+      </div>
+    </sc-for>
+  </div>
+  <div style="display: flex; justify-content: space-between; font-size: 13px; color: #8fa3bd">
+    <span>Pictures: test renders of the {{ factionName }} habitat, Blender mockups.</span>
+    <span>Numbers are placeholders from the Habitat Supplies &amp; Marks doc.</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { faction: 'human' };
+  }
+  renderVals() {
+    const IMG = {
+      human: ['/_blob/7e7205f646cef1b718364cb92e92edfa', '/_blob/538c55358b5d3e791d0e44e72cf5007b', '/_blob/0a92edd19d8ce7ba87369c1f127aa400', '/_blob/08111b1a731b144a8a2799ccb4edd116', '/_blob/794de97ad24f4e9ddeb727e08492274c', '/_blob/5af0dfa8b27ed0bd213a293b4ba0de62'],
+      orion: ['/_blob/ea38ef53d02b41a6f0cb2be724a24e6a', '/_blob/e3eb2d1ba0967c5a194f8bcac0a64110', '/_blob/83eadd4c0b5ab564495de749d7487e16', '/_blob/fcdca7bd252c33ef621f7599bc55a315', '/_blob/df9203b6cf6439d80823bdbbe3ad88a1', '/_blob/c8c43f9d68620312e8f4f6eb232f2410'],
+      klingon: ['/_blob/11bda152ee86ea6487ee31a0fe0a3937', '/_blob/39ec3a8db5464217cdca93333e2fd0fe', '/_blob/3daa7d94c046b7a8de2637d08c24c9a9', '/_blob/d27dc77e6b9f208f7abb560414e32cf5', '/_blob/80fe88908e57aa4168a98c666ea2e332', '/_blob/59a16b95c473b040e07bdc86cefba4ce'],
+      cardassian: ['/_blob/0763762f44f731e50ce829db2cdae0e8', '/_blob/d284a218aaa0bc166d626489651b22ec', '/_blob/d5378f1f50b3e24c04b42bd983a90619', '/_blob/2b3b92bab8fb4936c3eea121b64d8166', '/_blob/eff8ae8de8072bf7c735f35625145154', '/_blob/749f922fa7f712c4772f8d3d45f2c0ab']
+    };
+    const NAMES = { human: 'Human', orion: 'Orion', klingon: 'Klingon', cardassian: 'Cardassian' };
+    const MARKS = [
+      { code: 'MK 0', name: 'Basic', crew: '2', lasts: '2 days', t: 100, needs: [], adds: 'One module, porch, roof deck.' },
+      { code: 'MK I', name: 'Twin', crew: '4', lasts: '2 days', t: 120, needs: [], adds: 'Second module and a tunnel.' },
+      { code: 'MK II', name: 'Garden', crew: '6', lasts: '3 days', t: 160, needs: ['Water Recycling I', 'Hydroponics'], adds: 'Greenhouse wing, recycler, grows half its food.' },
+      { code: 'MK III', name: 'Stacked', crew: '10', lasts: '4 days', t: 220, needs: ['Regenerative Scrubbers', 'Water Recycling II'], adds: 'Second floor, shutters, floodlights.' },
+      { code: 'MK IV', name: 'Hab block', crew: '16', lasts: '5 days', t: 300, needs: ['Hardened Hull', 'Battery Banks', 'Water Recycling III'], adds: 'Three wings, commons, armour, fence.' },
+      { code: 'MK V', name: 'Complex', crew: '24', lasts: '6 days', t: 400, needs: ['Closed-Loop Life Support'], adds: 'Atrium, berm, blast doors, watch tower.' }
+    ];
+    const f = this.state.faction;
+    const pill = (on) => 'font-family: "Saira Condensed", sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 0.08em; min-height: 44px; padding: 0 18px; border-radius: 22px; cursor: pointer; ' +
+      (on ? 'background: #f2a65a; color: #1a1206; border: 1px solid #f2a65a' : 'background: #121a26; color: #c9d6e6; border: 1px solid #33455f');
+    return {
+      factionName: NAMES[f],
+      factions: Object.keys(NAMES).map((k) => ({ label: NAMES[k].toUpperCase(), style: pill(k === f), pick: () => this.setState({ faction: k }) })),
+      marks: MARKS.map((m, i) => ({
+        ...m, img: IMG[f][i], alt: NAMES[f] + ' habitat ' + m.code + ' ' + m.name, tough: String(m.t), noNeeds: m.needs.length === 0,
+        barStyle: 'height: 100%; width: ' + Math.round(m.t / 4) + '%; background: #5fd38a; border-radius: 3px'
+      }))
+    };
+  }
+}
+</script>
+</body>
+</html>

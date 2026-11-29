@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Research Lab life support tree</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Saira+Condensed:wght@500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0b0f16}
+a{color:#f2a65a}a:hover{color:#ffc58a}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; padding: 24px 28px; background: #0b0f16; color: #e6edf5; font-family: Inter, sans-serif; display: flex; flex-direction: column; gap: 16px">
+  <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px">
+    <div style="display: flex; align-items: center; gap: 18px">
+      <div style="font-family: 'Saira Condensed', sans-serif; font-weight: 700; font-size: 24px; letter-spacing: 0.06em">RESEARCH LAB · MK I</div>
+      <div style="display: flex; gap: 4px" role="tablist" aria-label="Lab panel">
+        <button role="tab" aria-selected="false" style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 0.08em; min-height: 40px; padding: 0 16px; background: transparent; color: #a9b8cc; border: 1px solid #263449; border-radius: 6px 6px 0 0">OVERVIEW</button>
+        <button role="tab" aria-selected="true" style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 0.08em; min-height: 40px; padding: 0 16px; background: #121a26; color: #f2a65a; border: 1px solid #f2a65a; border-bottom-color: #121a26; border-radius: 6px 6px 0 0">TECH TREE · 8</button>
+        <button role="tab" aria-selected="false" style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 15px; letter-spacing: 0.08em; min-height: 40px; padding: 0 16px; background: transparent; color: #a9b8cc; border: 1px solid #263449; border-radius: 6px 6px 0 0">DONE · 1</button>
+      </div>
+    </div>
+    <div style="display: flex; gap: 6px; align-items: center" role="group" aria-label="Branch">
+      <span style="font-size: 13px; color: #8fa3bd; margin-right: 4px">Branch</span>
+      <button style="font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 18px; background: #121a26; color: #c9d6e6; border: 1px solid #33455f">All</button>
+      <button style="font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 18px; background: #f2a65a; color: #1a1206; border: 1px solid #f2a65a; font-weight: 600">Life support</button>
+      <button style="font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 18px; background: #121a26; color: #c9d6e6; border: 1px solid #33455f">Industry</button>
+      <button style="font-size: 13px; min-height: 36px; padding: 0 12px; border-radius: 18px; background: #121a26; color: #c9d6e6; border: 1px solid #33455f">Survey</button>
+    </div>
+  </div>
+  <div style="display: flex; gap: 18px; flex-grow: 1; min-height: 0">
+    <div style="flex-grow: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; background: #121a26; border: 1px solid #263449; border-radius: 0 10px 10px 10px; padding: 16px">
+      <sc-for list="{{ tiers }}" as="t" hint-placeholder-count="4">
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <div style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 14px; letter-spacing: 0.12em; color: #8fa3bd">{{ t.title }}</div>
+          <sc-for list="{{ t.cards }}" as="c" hint-placeholder-count="2">
+            <div style="{{ c.box }}">
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px">
+                <div style="font-family: 'Saira Condensed', sans-serif; font-weight: 700; font-size: 19px; line-height: 1.1">{{ c.name }}</div>
+                <div style="{{ c.tagStyle }}">{{ c.tag }}</div>
+              </div>
+              <div style="font-size: 13px; color: #c9d6e6; line-height: 1.35">{{ c.effect }}</div>
+              <sc-if value="{{ c.researching }}" hint-placeholder-val="{{ false }}">
+                <div style="height: 6px; border-radius: 3px; background: #1f2b3d; overflow: hidden" aria-hidden="true"><div style="height: 100%; width: 62%; background: #f2c14e"></div></div>
+              </sc-if>
+              <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
+                <span style="font-size: 12px; padding: 3px 7px; border-radius: 5px; background: #2a2116; color: #f2c08a; border: 1px solid #5a4126">Unlocks {{ c.unlock }}</span>
+                <span style="font-size: 12px; color: #8fa3bd">{{ c.needs }}</span>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </sc-for>
+    </div>
+    <div style="width: 300px; flex-shrink: 0; background: #121a26; border: 1px solid #f2a65a; border-radius: 10px; padding: 18px; display: flex; flex-direction: column; gap: 14px">
+      <div style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.12em; color: #f2a65a">SELECTED · TIER 2</div>
+      <div style="font-family: 'Saira Condensed', sans-serif; font-weight: 700; font-size: 28px; line-height: 1.05">Water Recycling II</div>
+      <div style="font-size: 14px; color: #c9d6e6; line-height: 1.4">Every habitat uses 70 % less water than raw, up from 50 %. Habitats already standing change the moment it is done.</div>
+      <div style="display: grid; grid-template-columns: auto 1fr; column-gap: 12px; row-gap: 6px; font-size: 13px">
+        <span style="color: #8fa3bd">Needs</span><span style="text-align: right">Water Recycling I ✓</span>
+        <span style="color: #8fa3bd">Unlocks</span><span style="text-align: right">Mk III Stacked (with Regenerative Scrubbers)</span>
+        <span style="color: #8fa3bd">Leads to</span><span style="text-align: right">Water Recycling III</span>
+        <span style="color: #8fa3bd">Cost</span><span style="text-align: right">[RP COST]</span>
+        <span style="color: #8fa3bd">Time at this lab</span><span style="text-align: right">[TIME]</span>
+      </div>
+      <div style="border-top: 1px solid #263449; padding-top: 12px; display: flex; flex-direction: column; gap: 6px; font-size: 13px">
+        <div style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.12em; color: #8fa3bd">YOUR HABITATS, WATER LASTS</div>
+        <div style="display: flex; justify-content: space-between"><span>Habitat 01 · Mk 0</span><span>4.0 → <b style="color: #5fd38a">6.7 days</b></span></div>
+        <div style="display: flex; justify-content: space-between"><span>Habitat 02 · Mk I</span><span>4.0 → <b style="color: #5fd38a">6.7 days</b></span></div>
+        <div style="display: flex; justify-content: space-between"><span>Habitat 03 · Mk II</span><span>3.0 → <b style="color: #5fd38a">5.0 days</b></span></div>
+      </div>
+      <button style="margin-top: auto; min-height: 48px; border-radius: 8px; background: #f2a65a; color: #1a1206; border: none; font-family: 'Saira Condensed', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 0.08em">RESEARCH  [ENTER]</button>
+      <div style="font-size: 12px; color: #8fa3bd; text-align: center">Queued after Hydroponics (62 %)</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const base = 'border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; ';
+    const S = {
+      done: { box: base + 'background: #10241b; border: 1px solid #2f7a52', tag: 'DONE ✓', tagStyle: 'font-size: 11px; font-weight: 600; color: #7fe0a6; white-space: nowrap' },
+      researching: { box: base + 'background: #241f12; border: 1px solid #8a6d22', tag: '62 %', tagStyle: 'font-size: 11px; font-weight: 600; color: #f2c14e; white-space: nowrap' },
+      ready: { box: base + 'background: #142033; border: 1px solid #2f5f8c', tag: 'READY', tagStyle: 'font-size: 11px; font-weight: 600; color: #9fdcff; white-space: nowrap' },
+      selected: { box: base + 'background: #2a1d10; border: 2px solid #f2a65a', tag: 'READY', tagStyle: 'font-size: 11px; font-weight: 600; color: #f2c08a; white-space: nowrap' },
+      locked: { box: base + 'background: #101722; border: 1px dashed #33455f; opacity: 0.85', tag: 'LOCKED', tagStyle: 'font-size: 11px; font-weight: 600; color: #8fa3bd; white-space: nowrap' }
+    };
+    const card = (name, effect, unlock, needs, s) => ({ name, effect, unlock, needs, researching: s === 'researching', ...S[s] });
+    return {
+      tiers: [
+        { title: 'TIER 1 · START HERE', cards: [
+          card('Water Recycling I', 'Water use −50 % in every habitat.', 'Mk II', '', 'done'),
+          card('Hydroponics', 'Habitats from Mk II grow food; Greenhouse +25 %.', 'Mk II', '', 'researching'),
+          card('Hardened Hull', 'Toughness +25 %; storm and wildlife damage −30 %.', 'Mk IV', '', 'ready'),
+          card('Battery Banks', 'Battery covers twice as long in an outage.', 'Mk IV', '', 'ready')
+        ] },
+        { title: 'TIER 2', cards: [
+          card('Regenerative Scrubbers', 'CO₂ filter use −75 %.', 'Mk III', 'Needs Water Recycling I', 'ready'),
+          card('Water Recycling II', 'Water use −70 % in total.', 'Mk III', 'Needs Water Recycling I', 'selected')
+        ] },
+        { title: 'TIER 3', cards: [
+          card('Water Recycling III', 'Water use −85 % in total.', 'Mk IV', 'Needs Water Recycling II', 'locked')
+        ] },
+        { title: 'TIER 4', cards: [
+          card('Closed-Loop Life Support', 'Water −95 %; habitats grow almost all their food.', 'Mk V', 'Needs Water Recycling III and Hydroponics', 'locked')
+        ] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
