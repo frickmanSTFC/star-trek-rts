@@ -301,43 +301,64 @@ def hoop(name, r, z, thick, material, parent, xy=(0, 0), segs=32):
                  (xy[0], xy[1], 0), segs, smooth=False)
 
 
-def railing(name, pts, z, parent, h=0.9, post=0.75, closed=False):
-    """Yellow handrail along a polyline at deck height z: posts every ~`post`, a top rail and a mid rail."""
+def railing(name, pts, z, parent, h=0.9, post=0.75, closed=False, extra=()):
+    """Yellow ball-stanchion handrail along a polyline at deck height z: round posts every ~`post` with a ball fitting
+    where each rail passes through (the balls hide the joints, the tight corner bends and the rail ends), and a top
+    and a mid rail that are each one bent tube. `extra` = (x, y, ground z) points the rails carry on through after the
+    last point, e.g. down a stair; each gets a post standing on its own ground z."""
     pts = [Vector((p[0], p[1], z)) for p in pts]
     if closed:
         pts.append(pts[0])
-    k = 0
+    ext = [Vector(e) for e in extra]
+    stands = []
     for a, b in zip(pts, pts[1:]):
         d = b - a
         n = max(1, round(d.length / post))
-        for i in range(n + (1 if b is pts[-1] and not closed else 0)):
-            p = a + d * (i / n)
-            bx(f"{name}Post{k}", (0.05, 0.05, h), p + Vector((0, 0, h / 2)), MT["rail"], parent)
-            k += 1
-        for j, zz in enumerate((h, h * 0.5)):
-            obox(f"{name}Rail{k}_{j}", (0.045, d.length, 0.045), a + d / 2 + Vector((0, 0, zz)), d, MT["rail"], parent)
+        stands += [a + d * (i / n) for i in range(n)]
+    if not closed:
+        stands.append(pts[-1])
+    stands += ext
+    for k, p in enumerate(stands):
+        zcyl(f"{name}Post{k}", 0.02, p.z, p.z + h, MT["rail"], parent, xy=(p.x, p.y), segs=6)
+        for j, frac in enumerate((1.0, 0.5)):
+            bm = bmesh.new()   # low ball: 6 x 4
+            bmesh.ops.create_uvsphere(bm, u_segments=6, v_segments=4, radius=0.034)
+            mesh_object(f"{name}Ball{k}_{j}", bm, MT["rail"], parent, p + Vector((0, 0, h * frac)), smooth=True)
+    for j, frac in enumerate((1.0, 0.5)):
+        path = [p + Vector((0, 0, h * frac)) for p in pts + ext]
+        bent_pipe(f"{name}Rail{j}", path, 0.022, MT["rail"], parent, bend=1.0, segs=6, flange=False, welds=False)
 
 
 def ladder(name, base, top_z, facing, parent, cage=True, width=0.42):
-    """A (caged) ladder at `base` (x, y, z) climbing to top_z; `facing` = 2D direction the cage bulges toward."""
+    """A fixed ladder at `base` (x, y, z) climbing to top_z. `facing` = 2D direction from the wall toward the climber:
+    the climber stands on that side facing the rungs, and the cage bulges that way. Built to the old OSHA 1910.27
+    fixed-ladder numbers: rungs 0.3 apart, side rails 1.07 above the top (walk-through), cage of open U-hoops fixed to
+    the side rails (nothing crosses the climbing side), first hoop 2.2 up, hoops at most 1.2 apart up to 1.07 above
+    the top, cage back 0.7 from the rungs and 0.7 wide, upright bars at most 30 degrees apart round the back."""
     base = Vector(base)
     f = Vector((facing[0], facing[1], 0)).normalized()
     s = Vector((-f.y, f.x, 0))
     h = top_z - base.z
     for side in (-1, 1):
         p = base + s * (side * width / 2)
-        bx(f"{name}Stile{side}", (0.04, 0.04, h + 0.9), p + Vector((0, 0, (h + 0.9) / 2)), MT["steel"], parent)
+        bx(f"{name}Stile{side}", (0.04, 0.04, h + 1.07), p + Vector((0, 0, (h + 1.07) / 2)), MT["steel"], parent)
     n = int(h / 0.3)
     for i in range(1, n + 1):
         obox(f"{name}Rung{i}", (0.025, width, 0.025), base + Vector((0, 0, i * 0.3)), s, MT["steel"], parent)
     if cage and h > 2.2:
-        c = base + f * 0.38
-        for i, z in enumerate([base.z + 2.0 + k * 0.7 for k in range(int((h - 1.6) / 0.7) + 1)]):
-            hoop(f"{name}Hoop{i}", 0.36, z, 0.035, MT["steel"], parent, xy=(c.x, c.y), segs=12)
-        for k, a in enumerate((-60, 0, 60)):
-            t = math.radians(a)
-            p = c + (f * math.cos(t) + s * math.sin(t)) * 0.36
-            bx(f"{name}CageBar{k}", (0.03, 0.03, h - 1.7), Vector((p.x, p.y, base.z + 2.0 + (h - 1.7) / 2)), MT["steel"], parent)
+        rb = 0.35                                   # back half-circle radius: cage 0.7 wide, back 0.7 from the rungs
+        arc = [(rb * math.cos(t), rb + rb * math.sin(t)) for t in (math.pi * (1 - k / 12) for k in range(13))]
+        u = [(-width / 2, 0.0), (-rb, 0.15)] + arc + [(rb, 0.15), (width / 2, 0.0)]   # (across, out) from the rung line
+        z0, z1 = base.z + 2.2, top_z + 1.07
+        nh = max(2, math.ceil((z1 - z0) / 1.2) + 1)
+        for i in range(nh):
+            z = z0 + (z1 - z0) * i / (nh - 1)
+            pts = [base + s * a + f * o + Vector((0, 0, z - base.z)) for a, o in u]
+            for j, (a, b) in enumerate(zip(pts, pts[1:])):   # flat bar: short straight pieces, 15 degrees round the back
+                obox(f"{name}Hoop{i}_{j}", (0.05, (b - a).length + 0.01, 0.012), (a + b) / 2, b - a, MT["steel"], parent)
+        for k, (a, o) in enumerate(arc[::2]):   # seven bars, 30 degrees apart round the back
+            p = base + s * a + f * o
+            bx(f"{name}CageBar{k}", (0.03, 0.03, z1 - z0), Vector((p.x, p.y, (z0 + z1) / 2)), MT["steel"], parent)
 
 
 def pipe(name, pts, radius, material, parent, segs=10, joints=True):
@@ -441,6 +462,34 @@ def diamond_plate(name, size, centre, material, parent, pitch=0.11, lug=(0.09, 0
                 bm.faces.new((base[k], base[(k + 1) % 4], top[(k + 1) % 4], top[k]))
     bm.normal_update()
     return mesh_object(name, bm, material, parent, Vector(centre))
+
+
+def cable_tray(name, pts, z, ground, parent, cable_mat, width=0.14, cables=2, foot=1.2):
+    """Ladder-type cable tray along a polyline [(x, y), ...] with its floor at z: two side rails, rungs every 0.25,
+    a cross-stand to the ground every ~`foot`, and `cables` round cables lying in it, bent round its corners."""
+    pts = [Vector((x, y, z)) for x, y in pts]
+    sides = []
+    for i, (a, b) in enumerate(zip(pts, pts[1:])):
+        d = b - a
+        u = d.normalized()
+        s = Vector((-u.y, u.x, 0))
+        sides.append(s)
+        for side in (-1, 1):   # run past the ends by half the width so the corners close
+            obox(f"{name}Side{i}{side}", (0.012, d.length + width, 0.06), a + d / 2 + s * (side * width / 2) + Vector((0, 0, 0.03)), d, MT["steel"], parent)
+        n = max(1, int(d.length / 0.25))
+        for k in range(n + 1):
+            obox(f"{name}Rung{i}_{k}", (width, 0.025, 0.012), a + d * (k / n) + Vector((0, 0, 0.006)), d, MT["steel"], parent)
+        m = max(1, round(d.length / foot))
+        for k in range(m + 1):
+            c = a + d * (k / m)
+            obox(f"{name}Foot{i}_{k}", (width + 0.04, 0.04, z - ground), Vector((c.x, c.y, (z + ground) / 2)), d, MT["steel"], parent)
+    for j in range(cables):
+        off = (j - (cables - 1) / 2) * 0.04
+        path = []
+        for i, p in enumerate(pts):
+            s = sides[min(i, len(sides) - 1)] if i in (0, len(pts) - 1) else (sides[i - 1] + sides[i]).normalized()
+            path.append(p + s * off + Vector((0, 0, 0.026)))
+        bent_pipe(f"{name}Cable{j}", path, 0.014, cable_mat, parent, bend=4, segs=6, flange=False, welds=False)
 
 
 def sagging(name, a, b, sag, radius, material, parent, n=6, segs=5):
@@ -722,6 +771,7 @@ def bake_grime(root, separate, image_name, ground_z=0.3, soot=None):
     bpy.ops.uv.pack_islands(margin=0.0015, rotate=True)
     bpy.ops.object.mode_set(mode="OBJECT")
     image = bpy.data.images.new(image_name, CFG["bake_res"], CFG["bake_res"])
+    image.generated_color = (1.0, 1.0, 1.0, 1.0)   # islands too thin to get a texel keep white = clean paint, not black
     bake = grime_material(image, ground_z, soot)
     saved = {}
     for o in targets:
@@ -729,7 +779,7 @@ def bake_grime(root, separate, image_name, ground_z=0.3, soot=None):
         for s in o.material_slots:
             s.material = bake
     scene.cycles.bake_type = "EMIT"
-    bpy.ops.object.bake(type="EMIT", margin=3, use_clear=True)
+    bpy.ops.object.bake(type="EMIT", margin=3, use_clear=False)
     for o, mats in saved.items():
         for s, m in zip(o.material_slots, mats):
             s.material = m
