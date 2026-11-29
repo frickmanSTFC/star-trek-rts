@@ -543,7 +543,7 @@ def interior(ox):
                 cuts = [(s0, s1) for s0, s1 in [(c0, min(c1, t0 - 0.6)) for c0, c1 in cuts] + [(max(c0, t0 + 0.6), c1) for c0, c1 in cuts] if s1 - s0 > 0.05]
             for j, (s0, s1) in enumerate(cuts):
                 c = a + u * ((s0 + s1) / 2)
-                K.obox(f"Int{h.name}Wall{k}{j}", (0.1, s1 - s0, hc), c + P(0, 0, zf + hc / 2), u, MT["int_wall"], g, up=P(0, 0, 1))
+                K.obox(f"Int{h.name}Wall{k}{j}", (0.1, s1 - s0, hc), P(c.x, c.y, zf + hc / 2), u, MT["int_wall"], g, up=P(0, 0, 1))
 
     def slab(name, g, x, y, zf, two=False):
         bx(name, (1.95, 0.85, 0.45), P(x, y, zf + 0.225), MT["stone"], g, 0.02)
