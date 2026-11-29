@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Live vector colony scope</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#8dffb5}a:hover{color:#d8ffe6}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; background: #000; color: #5cf08a; font-family: 'Share Tech Mono', monospace; font-size: 14px; letter-spacing: 0.04em; text-shadow: 0 0 3px #5cf08a, 0 0 9px rgba(92, 240, 138, 0.45); display: flex; flex-direction: column">
+  <div style="height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-bottom: 1px solid #2c8a4b">
+    <span style="color: #b6ffcc">COLONY SCOPE · BASE 1 · TARSIS · LIVE</span>
+    <span>CLICK A CONTACT · SWEEP 6 RPM</span>
+    <span>AOS · 16 CONTACTS</span>
+  </div>
+  <div style="flex-grow: 1; min-height: 0; display: flex; gap: 12px; padding: 10px 12px">
+    <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap">
+        <span style="color: #2c8a4b">PERSISTENCE</span>
+        <sc-for list="{{ persist }}" as="p" hint-placeholder-count="3"><button onClick="{{ p.pick }}" style="{{ p.style }}">{{ p.label }}</button></sc-for>
+        <span style="color: #2c8a4b; margin-left: 10px">SCOPE</span>
+        <sc-for list="{{ toggles }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for>
+      </div>
+      <div style="position: relative; width: 880px; height: 522px; border: 1px solid #2c8a4b; box-shadow: 0 0 8px rgba(92, 240, 138, 0.3)">
+        <canvas ref="{{ setCanvas }}" onClick="{{ onPick }}" onMouseMove="{{ onHover }}" aria-label="Live vector scope of the colony: buildings, vehicles, ore pods and wildlife" style="display: block; width: 880px; height: 522px; cursor: crosshair; background: #000"></canvas>
+      </div>
+    </div>
+    <div style="width: 352px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; min-height: 0">
+      <div style="color: #2c8a4b">─── CONTACT ────────────────────────</div>
+      <div style="position: relative; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; line-height: 1.5; min-height: 230px">
+        <div style="position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-left: 1.5px solid #8dffb5; border-top: 1.5px solid #8dffb5" aria-hidden="true"></div>
+        <div style="position: absolute; right: 0; top: 0; width: 18px; height: 18px; border-right: 1.5px solid #8dffb5; border-top: 1.5px solid #8dffb5" aria-hidden="true"></div>
+        <div style="position: absolute; left: 0; bottom: 0; width: 18px; height: 18px; border-left: 1.5px solid #8dffb5; border-bottom: 1.5px solid #8dffb5" aria-hidden="true"></div>
+        <div style="position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; border-right: 1.5px solid #8dffb5; border-bottom: 1.5px solid #8dffb5" aria-hidden="true"></div>
+        <span style="color: #d8ffe6; font-size: 18px">{{ sel.name }}</span>
+        <span style="color: #b6ffcc">{{ sel.kind }} · {{ sel.state }}</span>
+        <sc-for list="{{ sel.lines }}" as="l" hint-placeholder-count="4"><span>{{ l }}</span></sc-for>
+        <div style="margin-top: auto; display: flex; gap: 8px; padding-top: 8px">
+          <button style="flex: 1 1 0; min-height: 34px; background: transparent; color: #b6ffcc; border: 1.5px solid #8dffb5; box-shadow: 0 0 6px rgba(141, 255, 181, 0.5); font-family: inherit; font-size: 13px">&lt;ENTER&gt; MONITOR</button>
+          <button style="min-height: 34px; padding: 0 10px; background: transparent; color: #5cf08a; border: 1px solid #2c8a4b; font-family: inherit; font-size: 13px">&lt;V&gt; CALL</button>
+        </div>
+      </div>
+      <div style="color: #2c8a4b">─── WHAT YOU SEE ───────────────────</div>
+      <div style="line-height: 1.55; color: #3fb868; font-size: 13px">
+        STEADY LINES · GROUND, BUILDINGS, FIELDS<br>
+        GHOST TRAILS · HAULER, CRAWLER, ROVER<br>
+        ARCS · ORE PODS, CRAWLER TO STORAGE<br>
+        SWEEP · PAINTS WILDLIFE, THEN FADES<br>
+        DASHED RING · COMMS RANGE 5 HEX
+      </div>
+      <div style="margin-top: auto; color: #2c8a4b; font-size: 12px; line-height: 1.5">Persistence = how long the phosphor keeps glowing after the beam moves on. Real radar tubes glowed for seconds; arcade vector screens for a fraction of a second.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 'talus', decay: 0.14, sweep: true, glow: true, paused: false };
+    this.cv = null;
+    this.raf = 0;
+    this.hover = null;
+    this.t0 = 0;
+    this.last = 0;
+    this.sweepA = 0;
+    this.paint = {};
+    this.pods = [];
+    this.nextPod = 1.5;
+    this.pos = {};
+    this.NAMES = { hub: 'Colony Hub', hab1: 'Hab-01 Mk0', hab2: 'Hab-02 Mk1', hab3: 'Hab-03 Mk2', stor: 'Storage 01', ref: 'Ore Refinery', reac: 'Fusion Reactor', lab: 'Research Lab', bay: 'Vehicle Bay', mine: 'Mine M-1', talus: 'Hauler Talus17', dravan: 'Crawler Dravan09', kalty: 'Rover Kalty 44', bio0: 'Bio contact 1', bio1: 'Bio contact 2' };
+    this.INFO = {
+      hub: ['BUILDING', 'OK', 'VAULT 1180/1500', 'POWER 36 KW · 29 USED', 'DEPOT FOR ROUTE A'],
+      hab1: ['HABITAT', 'OK', '2 CREW · LASTS 2.0 D', 'NEXT RUN 1:20'],
+      hab2: ['HABITAT', 'OK', '4 CREW · LASTS 1.9 D', 'NEXT RUN 2:05'],
+      hab3: ['HABITAT', 'CAUTION', '6 CREW · LASTS 0.8 D (CO2 FILT)', 'PPCO2 2.80 TORR RISING', 'HAULER ON THE WAY'],
+      stor: ['BUILDING', 'OK', '640/1000 USED', 'ORE PODS LANDING FROM DRAVAN09'],
+      ref: ['BUILDING', 'OK', 'ORE IN 50/MIN · METAL 25/MIN'],
+      reac: ['BUILDING', 'OK', 'SUPPLY 40 KW · DEUTERIUM 4 H'],
+      lab: ['BUILDING', 'OK', 'HYDROPONICS 62 %'],
+      bay: ['BUILDING', 'IDLE', 'QUEUE EMPTY'],
+      mine: ['BUILDING', 'OK', 'DURANIUM ORE 80/MIN', 'FIELD DU-1 · 11,400 LEFT'],
+      talus: ['VEHICLE', 'ROUTE A', 'HUB > H1 > H2 > H3 > HUB', 'CARGO 60 H2O · 40 FOOD · 6 FILT', 'INTEGRITY 92 %'],
+      dravan: ['VEHICLE', 'DIGGING', 'FIELD TR-1 · 60/MIN', 'POD TO STORAGE EVERY ~5 S'],
+      kalty: ['VEHICLE', 'SURVEY', 'NW EDGE · INTEGRITY 64 %'],
+      bio0: ['LIFEFORM', 'SWEEP CONTACT', '~60 KG · GRAZING', 'SEEN ON EACH SWEEP, THEN FADES'],
+      bio1: ['LIFEFORM', 'SWEEP CONTACT', '~55 KG · GRAZING', 'SEEN ON EACH SWEEP, THEN FADES']
+    };
+    const W = 45, H = 52, VS = 39;
+    this.geo = { W, H, VS, OX: 10, OY: 8 };
+    this.setCanvas = (el) => {
+      this.cv = el;
+      if (el && !this.raf) {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        el.width = 880 * dpr;
+        el.height = 522 * dpr;
+        this.dpr = dpr;
+        this.raf = requestAnimationFrame((t) => this.frame(t));
+      }
+    };
+    this.toLocal = (e) => {
+      const r = this.cv.getBoundingClientRect();
+      return [(e.clientX - r.left) * 880 / r.width, (e.clientY - r.top) * 522 / r.height];
+    };
+    this.nearest = (x, y) => {
+      let best = null, bd = 28;
+      for (const id in this.pos) {
+        const [px, py] = this.pos[id];
+        const d = Math.hypot(px - x, py - y);
+        if (d < bd) { bd = d; best = id; }
+      }
+      return best;
+    };
+    this.onPick = (e) => { if (!this.cv) return; const [x, y] = this.toLocal(e); const id = this.nearest(x, y); if (id) this.setState({ sel: id }); };
+    this.onHover = (e) => { if (!this.cv) return; const [x, y] = this.toLocal(e); this.hover = this.nearest(x, y); };
+  }
+  componentWillUnmount() {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+  ctr(c, r) {
+    const { W, H, VS, OX, OY } = this.geo;
+    return [OX + c * W + (r % 2 ? W / 2 : 0) + W / 2, OY + r * VS + H / 2];
+  }
+  along(pts, d) {
+    let total = 0;
+    const segs = [];
+    for (let i = 0; i < pts.length - 1; i++) { const L = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); segs.push(L); total += L; }
+    d = ((d % total) + total) % total;
+    for (let i = 0; i < segs.length; i++) {
+      if (d <= segs[i]) { const f = d / segs[i]; return [pts[i][0] + (pts[i + 1][0] - pts[i][0]) * f, pts[i][1] + (pts[i + 1][1] - pts[i][1]) * f]; }
+      d -= segs[i];
+    }
+    return pts[0];
+  }
+  frame(t) {
+    if (!this.cv) { this.raf = 0; return; }
+    this.raf = requestAnimationFrame((tt) => this.frame(tt));
+    const st = this.state;
+    if (!this.last) this.last = t;
+    let dt = Math.min(0.05, (t - this.last) / 1000);
+    this.last = t;
+    if (st.paused) return;
+    this.t0 += dt;
+    const T = this.t0;
+    const g = this.cv.getContext('2d');
+    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.shadowBlur = 0;
+    g.fillStyle = 'rgba(0, 0, 0, ' + st.decay + ')';
+    g.fillRect(0, 0, 880, 522);
+    const GL = st.glow ? 1 : 0;
+    const flick = 0.9 + Math.random() * 0.1;
+    const k = st.decay;
+    const col = (v) => { v *= flick; const a = v * k / (1 - v + v * k); return 'rgba(141, 255, 181, ' + Math.min(1, a).toFixed(3) + ')'; };   // steady: settles at v under the fade
+    const glow = (b) => { g.shadowColor = 'rgba(92, 240, 138, 0.9)'; g.shadowBlur = GL * b; };
+    const { W, H, VS, OX, OY } = this.geo;
+    const HUB = this.ctr(9, 6);
+    const hexPath = (cx, cy, s) => { for (let k = 0; k < 6; k++) { const a = Math.PI / 180 * (60 * k - 90); const x = cx + s * Math.cos(a), y = cy + s * Math.sin(a); if (k) g.lineTo(x, y); else g.moveTo(x, y); } g.closePath(); };
+    const cube = (c, r) => { const x = c - (r - (r & 1)) / 2; return [x, r, -x - r]; };
+    const dist = (a, b) => { const p = cube(a[0], a[1]), q = cube(b[0], b[1]); return Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]), Math.abs(p[2] - q[2])); };
+    // ground grid (dim, steady)
+    g.lineWidth = 1;
+    glow(0);
+    g.strokeStyle = col(0.16);
+    g.beginPath();
+    for (let r = 0; r < 13; r++) for (let c = 0; c < 19; c++) { if (dist([c, r], [9, 6]) > 8) continue; const [x, y] = this.ctr(c, r); hexPath(x, y, 25.5); }
+    g.stroke();
+    // deposit fields (bright double outlines)
+    const FIELDS = { DU: [[5, 3], [6, 3], [5, 4], [6, 4], [7, 4]], TR: [[13, 3], [14, 3], [13, 4]], DE: [[3, 8], [3, 9], [4, 9]] };
+    glow(6);
+    g.strokeStyle = col(0.8);
+    g.lineWidth = 1.2;
+    g.beginPath();
+    Object.values(FIELDS).forEach((hs) => hs.forEach(([c, r]) => { const [x, y] = this.ctr(c, r); hexPath(x, y, 24); hexPath(x, y, 20); }));
+    g.stroke();
+    g.font = '12px "Share Tech Mono", monospace';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillStyle = col(0.9);
+    Object.entries(FIELDS).forEach(([k, hs]) => { const [x, y] = this.ctr(hs[0][0], hs[0][1]); g.fillText(k, x, y); });
+    // comms ring
+    glow(3);
+    g.strokeStyle = col(0.35);
+    g.setLineDash([6, 6]);
+    g.lineDashOffset = -T * 8;
+    g.beginPath();
+    g.arc(HUB[0], HUB[1], 5 * W, 0, Math.PI * 2);
+    g.stroke();
+    g.setLineDash([]);
+    // buildings (steady vector shapes)
+    const B = [['hub', 9, 6, 'circ'], ['hab1', 8, 5, 'hab'], ['hab2', 10, 4, 'hab'], ['hab3', 14, 9, 'hab'], ['stor', 8, 7, 'box'], ['ref', 10, 7, 'box'], ['reac', 9, 8, 'box'], ['lab', 7, 6, 'box'], ['bay', 11, 6, 'box'], ['mine', 6, 4, 'box']];
+    const LBL = { hub: 'C', hab1: 'H1', hab2: 'H2', hab3: 'H3', stor: 'S', ref: 'R', reac: 'P', lab: 'L', bay: 'V', mine: 'M' };
+    glow(8);
+    g.lineWidth = 1.6;
+    B.forEach(([id, c, r, sh]) => {
+      const [x, y] = this.ctr(c, r);
+      this.pos[id] = [x, y];
+      const warn = id === 'hab3';
+      g.strokeStyle = col(warn ? (0.6 + 0.4 * Math.abs(Math.sin(T * 3))) : 0.85);
+      g.beginPath();
+      if (sh === 'circ') g.arc(x, y, 13, 0, Math.PI * 2);
+      else if (sh === 'hab') { g.moveTo(x - 12, y - 9); g.lineTo(x + 12, y - 9); g.arc(x + 12, y, 9, -Math.PI / 2, Math.PI / 2); g.lineTo(x - 12, y + 9); g.arc(x - 12, y, 9, Math.PI / 2, Math.PI * 1.5); }
+      else g.rect(x - 10, y - 10, 20, 20);
+      g.stroke();
+      g.fillStyle = col(0.9);
+      g.fillText(LBL[id], x, y + 1);
+    });
+    // route A (dim) and movers (ghost trails come from the fade)
+    const route = [[9, 6], [8, 5], [10, 4], [14, 9], [9, 6]].map(([c, r]) => this.ctr(c, r));
+    glow(2);
+    g.strokeStyle = col(0.22);
+    g.setLineDash([4, 7]);
+    g.beginPath();
+    route.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y)));
+    g.stroke();
+    g.setLineDash([]);
+    const tri = (x, y, a, s) => { g.beginPath(); for (let k = 0; k < 3; k++) { const aa = a + k * 2.094; const px = x + s * Math.cos(aa), py = y + s * Math.sin(aa); if (k) g.lineTo(px, py); else g.moveTo(px, py); } g.closePath(); g.stroke(); };
+    const d = T * 38;
+    const hp = this.along(route, d), hp2 = this.along(route, d + 2);
+    const [cx0, cy0] = this.ctr(13, 4), [rx0, ry0] = this.ctr(4, 2);
+    const movers = {
+      talus: [hp[0], hp[1], Math.atan2(hp2[1] - hp[1], hp2[0] - hp[0])],
+      dravan: [cx0 + 9 * Math.sin(T * 0.7), cy0 + 5 * Math.sin(T * 1.3), T * 0.7],
+      kalty: [rx0 + 40 * Math.sin(T * 0.23), ry0 + 22 * Math.sin(T * 0.37 + 1), Math.atan2(22 * 0.37 * Math.cos(T * 0.37 + 1), 40 * 0.23 * Math.cos(T * 0.23))]
+    };
+    glow(10);
+    g.lineWidth = 1.8;
+    Object.entries(movers).forEach(([id, [x, y, a]]) => {
+      this.pos[id] = [x, y];
+      g.strokeStyle = 'rgba(216, 255, 230, ' + flick.toFixed(3) + ')';
+      tri(x, y, a, 9);
+      g.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      g.fillRect(x - 1, y - 1, 2, 2);
+    });
+    // ore pods: crawler to storage on an arc, every few seconds
+    this.nextPod -= dt;
+    if (this.nextPod <= 0) { this.pods.push({ t: 0, from: movers.dravan.slice(0, 2), to: this.ctr(8, 7) }); this.nextPod = 4 + Math.random() * 3; }
+    glow(12);
+    this.pods = this.pods.filter((p) => {
+      p.t += dt / 2.4;
+      if (p.t >= 1) return false;
+      const x = p.from[0] + (p.to[0] - p.from[0]) * p.t, y = p.from[1] + (p.to[1] - p.from[1]) * p.t - Math.sin(Math.PI * p.t) * 90;
+      g.fillStyle = 'rgba(230, 255, 238, 1)';
+      g.beginPath(); g.arc(x, y, 2.4, 0, Math.PI * 2); g.fill();
+      return true;
+    });
+    // radar sweep from the hub: paints wildlife contacts, which then fade
+    const grazers = [[9.2, 1.6], [10.1, 1.2]].map(([c, r], i) => { const [x, y] = this.ctr(c, r); return [x + 14 * Math.sin(T * 0.21 + i), y + 9 * Math.cos(T * 0.17 + i * 2)]; });
+    if (st.sweep) {
+      const prev = this.sweepA;
+      this.sweepA = (this.sweepA + dt * Math.PI * 2 / 10) % (Math.PI * 2);
+      const R = 6.5 * W;
+      glow(14);
+      g.strokeStyle = 'rgba(216, 255, 230, 0.9)';
+      g.lineWidth = 2;
+      g.beginPath(); g.moveTo(HUB[0], HUB[1]); g.lineTo(HUB[0] + R * Math.cos(this.sweepA), HUB[1] + R * Math.sin(this.sweepA)); g.stroke();
+      grazers.forEach(([x, y], i) => {
+        let a = Math.atan2(y - HUB[1], x - HUB[0]); if (a < 0) a += Math.PI * 2;
+        const crossed = prev <= this.sweepA ? (a > prev && a <= this.sweepA) : (a > prev || a <= this.sweepA);
+        if (crossed) this.paint['bio' + i] = { at: T, x, y };
+      });
+    } else {
+      grazers.forEach(([x, y], i) => { this.paint['bio' + i] = { at: T, x, y }; });
+    }
+    glow(8);
+    Object.entries(this.paint).forEach(([id, p]) => {
+      const age = T - p.at;
+      const a = Math.max(0, 1 - age / 4);
+      if (a <= 0) return;
+      this.pos[id] = [p.x, p.y];
+      g.strokeStyle = 'rgba(141, 255, 181, ' + a.toFixed(3) + ')';
+      g.lineWidth = 1.2;
+      g.beginPath(); g.moveTo(p.x - 5, p.y); g.lineTo(p.x + 5, p.y); g.moveTo(p.x, p.y - 5); g.lineTo(p.x, p.y + 5); g.stroke();
+    });
+    // reticles: selected (bright, turning) and hover (dim)
+    const ret = (id, s, a, alpha) => {
+      const p = this.pos[id]; if (!p) return;
+      const [x, y] = p;
+      g.strokeStyle = 'rgba(216, 255, 230, ' + alpha + ')';
+      g.lineWidth = 1.6;
+      for (let k = 0; k < 4; k++) {
+        const aa = a + k * Math.PI / 2;
+        g.beginPath(); g.arc(x, y, s, aa, aa + 0.6); g.stroke();
+      }
+    };
+    glow(10);
+    ret(st.sel, 22, T * 1.4, 1);
+    if (this.hover && this.hover !== st.sel) ret(this.hover, 18, -T * 1.4, 0.45);
+    if (this.pos[st.sel]) {
+      const [x, y] = this.pos[st.sel];
+      g.textAlign = 'left';
+      g.fillStyle = 'rgba(216, 255, 230, 0.95)';
+      g.fillText((this.NAMES[st.sel] || st.sel).toUpperCase(), x + 28, y - 18);
+    }
+    g.shadowBlur = 0;
+  }
+  renderVals() {
+    const st = this.state;
+    const btn = (on) => 'min-height: 30px; padding: 0 10px; background: transparent; font-family: inherit; font-size: 13px; cursor: pointer; ' + (on ? 'color: #b6ffcc; border: 1.5px solid #8dffb5; box-shadow: 0 0 6px rgba(141, 255, 181, 0.6)' : 'color: #3fb868; border: 1px solid #1c6b36');
+    const info = this.INFO[st.sel] || this.INFO.talus;
+    return {
+      setCanvas: this.setCanvas, onPick: this.onPick, onHover: this.onHover,
+      persist: [['SHORT', 0.35], ['RADAR', 0.14], ['LONG', 0.05]].map(([label, v]) => ({ label, pick: () => this.setState({ decay: v }), style: btn(st.decay === v) })),
+      toggles: [
+        { label: st.sweep ? 'SWEEP ON' : 'SWEEP OFF', pick: () => this.setState({ sweep: !st.sweep }), style: btn(st.sweep) },
+        { label: st.glow ? 'GLOW ON' : 'GLOW OFF', pick: () => this.setState({ glow: !st.glow }), style: btn(st.glow) },
+        { label: st.paused ? 'RESUME' : 'FREEZE', pick: () => this.setState({ paused: !st.paused }), style: btn(st.paused) }
+      ],
+      sel: { name: (this.NAMES[st.sel] || st.sel).toUpperCase(), kind: info[0], state: info[1], lines: info.slice(2) }
+    };
+  }
+}
+</script>
+</body>
+</html>
