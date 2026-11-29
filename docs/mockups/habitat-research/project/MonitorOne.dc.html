@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Building monitor on one screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Saira+Condensed:wght@500;600;700&amp;family=JetBrains+Mono:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#070a10}
+a{color:#f2a65a}a:hover{color:#ffc58a}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; background: #070a10; color: #e6edf5; font-family: Inter, sans-serif; display: flex; flex-direction: column">
+  <div style="height: 46px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: #0e141e; border-bottom: 1px solid #263449">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <span style="font-family: 'Saira Condensed', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 0.08em">MONITOR</span>
+      <button style="min-height: 32px; padding: 0 12px; border-radius: 6px; background: #2a1d10; color: #f2c08a; border: 1px solid #f2a65a; font-size: 13px; font-weight: 600">Habitat 03 · Mk II Garden ▾</button>
+    </div>
+    <div style="display: flex; gap: 6px; font-family: 'Saira Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.08em" role="group" aria-label="Caution and warning lamps">
+      <span style="padding: 6px 10px; border-radius: 4px; background: #1a1012; color: #6f5157; border: 1px solid #3a2328">EMERGENCY</span>
+      <span style="padding: 6px 10px; border-radius: 4px; background: #1a1012; color: #6f5157; border: 1px solid #3a2328">WARNING</span>
+      <span style="padding: 6px 10px; border-radius: 4px; background: #f2c14e; color: #1a1206; border: 1px solid #f2c14e">CAUTION · CO₂</span>
+      <span style="padding: 6px 10px; border-radius: 4px; background: #16324a; color: #9fdcff; border: 1px solid #2f5f8c">ADVISORY · FOOD</span>
+    </div>
+    <span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #a9b8cc">TARSIS · DAY 3 · 14:20</span>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; display: grid; grid-template-columns: 392px minmax(0, 1fr) 372px; gap: 10px; padding: 10px">
+    <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
+      <div style="position: relative; width: 392px; height: 220px; border-radius: 8px; overflow: hidden; border: 1px solid #2f5f8c; background: #000">
+        <img src="/_blob/79099b7b56dd1b79e43df32e95cea51d" alt="Video call: Chief Okafor at the Colony Hub" style="width: 100%; height: 100%; object-fit: cover; display: block">
+        <div style="position: absolute; left: 8px; top: 8px; display: flex; gap: 8px; align-items: center; padding: 4px 8px; border-radius: 4px; background: rgba(7, 10, 16, 0.75); font-size: 12px"><span style="width: 8px; height: 8px; border-radius: 4px; background: #ff4b3e"></span><b>LIVE</b> · Colony Hub · Chief Okafor</div>
+        <div style="position: absolute; right: 8px; top: 8px; padding: 4px 8px; border-radius: 4px; background: rgba(7, 10, 16, 0.75); font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #c9d6e6">SNR 24 dB · 0.0 s</div>
+        <img src="/_blob/85684b6eda5c30df0855224705131158" alt="Your camera" style="position: absolute; right: 8px; bottom: 8px; width: 112px; height: 63px; object-fit: cover; border-radius: 4px; border: 1px solid #c9d6e6">
+        <div style="position: absolute; left: 8px; bottom: 8px; padding: 4px 8px; border-radius: 4px; background: rgba(7, 10, 16, 0.75); font-size: 12px; color: #c9d6e6">Run the scrubber on high until the hauler arrives.</div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
+        <button style="min-height: 40px; border-radius: 6px; background: #121a26; color: #c9d6e6; border: 1px solid #33455f; font-size: 12px; font-weight: 600">MUTE</button>
+        <button style="min-height: 40px; border-radius: 6px; background: #121a26; color: #c9d6e6; border: 1px solid #33455f; font-size: 12px; font-weight: 600">CAMERA</button>
+        <button style="min-height: 40px; border-radius: 6px; background: #f2a65a; color: #1a1206; border: none; font-size: 12px; font-weight: 700">TALK [V]</button>
+        <button style="min-height: 40px; border-radius: 6px; background: #3a1512; color: #ff9b90; border: 1px solid #ff6b5e; font-size: 12px; font-weight: 600">END</button>
+      </div>
+      <div style="background: #0e141e; border: 1px solid #263449; border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 5px; font-size: 13px">
+        <div><span style="color: #8fa3bd; font-family: 'JetBrains Mono', monospace; font-size: 11px">13:41 HUB</span> Run the scrubber on high. Report at 3.0.</div>
+        <div><span style="color: #f2c08a; font-family: 'JetBrains Mono', monospace; font-size: 11px">14:18 YOU</span> Now 2.8 mmHg. Holding.</div>
+      </div>
+      <div style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 13px; letter-spacing: 0.1em; color: #8fa3bd">CALL</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{ channels }}" as="c" hint-placeholder-count="6">
+          <button style="display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 44px; padding: 4px 10px; border-radius: 6px; background: #121a26; border: 1px solid #263449; color: #e6edf5; text-align: left; font-size: 13px"><span style="font-weight: 600">{{ c.name }}</span><span style="font-size: 11px; color: #a9b8cc">{{ c.sub }}</span></button>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+        <sc-for list="{{ vitals }}" as="v" hint-placeholder-count="6">
+          <div style="{{ v.box }}">
+            <div style="display: flex; justify-content: space-between; align-items: center">
+              <span style="font-family: 'Saira Condensed', sans-serif; font-weight: 700; font-size: 13px; letter-spacing: 0.1em; color: {{ v.colour }}">{{ v.label }}</span>
+              <span style="font-size: 11px; color: #8fa3bd">{{ v.limits }}</span>
+            </div>
+            <div style="display: flex; align-items: baseline; gap: 5px"><span style="font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 34px; line-height: 1; color: {{ v.colour }}">{{ v.value }}</span><span style="font-size: 13px; color: #a9b8cc">{{ v.unit }}</span></div>
+            <svg viewBox="0 0 100 24" preserveAspectRatio="none" style="width: 100%; height: 26px" aria-hidden="true"><polyline points="{{ v.spark }}" fill="none" stroke="{{ v.colour }}" stroke-width="1.6" vector-effect="non-scaling-stroke"></polyline></svg>
+            <span style="font-size: 11px; color: #8fa3bd">{{ v.note }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="background: #0e141e; border: 1px solid #263449; border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+        <sc-for list="{{ power }}" as="p" hint-placeholder-count="4">
+          <div style="display: flex; flex-direction: column; gap: 3px">
+            <span style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 12px; letter-spacing: 0.1em; color: #8fa3bd">{{ p.label }}</span>
+            <span><b style="font-family: 'JetBrains Mono', monospace; font-size: 20px">{{ p.value }}</b> <span style="font-size: 12px; color: #a9b8cc">{{ p.unit }}</span></span>
+            <div style="height: 5px; border-radius: 3px; background: #1f2b3d; overflow: hidden" aria-hidden="true"><div style="{{ p.bar }}"></div></div>
+          </div>
+        </sc-for>
+      </div>
+      <div style="background: #0e141e; border: 1px solid #263449; border-radius: 8px; padding: 10px 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px">
+        <sc-for list="{{ stores }}" as="s" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 4px">
+            <div style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 600">{{ s.name }}</span><span style="color: {{ s.colour }}; font-weight: 700">{{ s.left }}</span></div>
+            <div style="height: 8px; border-radius: 4px; background: #1f2b3d; overflow: hidden" aria-hidden="true"><div style="{{ s.bar }}"></div></div>
+            <span style="font-size: 11px; color: #8fa3bd">{{ s.detail }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="flex-grow: 1; min-height: 0; background: #0e141e; border: 1px solid #263449; border-radius: 8px; padding: 8px 12px; display: flex; flex-direction: column; gap: 5px; overflow: hidden">
+        <span style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 12px; letter-spacing: 0.1em; color: #8fa3bd">CAUTION AND WARNING LOG</span>
+        <sc-for list="{{ log }}" as="l" hint-placeholder-count="3">
+          <div style="display: flex; gap: 10px; font-size: 13px"><span style="font-family: 'JetBrains Mono', monospace; color: #8fa3bd; flex-shrink: 0">{{ l.t }}</span><span style="{{ l.tag }}">{{ l.cls }}</span><span>{{ l.text }}</span></div>
+        </sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{ cams }}" as="c" hint-placeholder-count="4">
+          <div style="position: relative; height: 102px; border-radius: 6px; overflow: hidden; border: 1px solid #263449; background: #000">
+            <img src="{{ c.img }}" alt="{{ c.alt }}" style="{{ c.imgStyle }}">
+            <span style="position: absolute; left: 6px; top: 5px; font-family: 'JetBrains Mono', monospace; font-size: 10px; padding: 2px 5px; border-radius: 3px; background: rgba(7, 10, 16, 0.75)">● {{ c.name }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="background: #0e141e; border: 1px solid #263449; border-radius: 8px; overflow: hidden">
+        <div style="display: grid; grid-template-columns: 1.7fr 0.8fr 0.9fr 0.9fr 0.5fr; font-size: 12px">
+          <div style="padding: 6px 10px; background: #121a26; color: #8fa3bd">CREW · 6 ABOARD</div>
+          <div style="padding: 6px 8px; background: #121a26; color: #5fd38a">HR</div>
+          <div style="padding: 6px 8px; background: #121a26; color: #5ec8f0">SpO₂</div>
+          <div style="padding: 6px 8px; background: #121a26; color: #c9d6e6">°C</div>
+          <div style="padding: 6px 8px; background: #121a26"></div>
+          <sc-for list="{{ crew }}" as="c" hint-placeholder-count="30"><div style="{{ c.style }}">{{ c.text }}</div></sc-for>
+        </div>
+      </div>
+      <div style="background: #0e141e; border: 1px solid #263449; border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4">
+        <span style="font-family: 'Saira Condensed', sans-serif; font-weight: 600; font-size: 12px; letter-spacing: 0.1em; color: #8fa3bd">OUTSIDE SENSORS</span><br>
+        <b style="color: #9fdcff">2 lifeforms</b> 40 m north, ~60 kg, grazing · −4 °C · wind 6 m/s
+      </div>
+    </div>
+  </div>
+
+  <div style="height: 32px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; background: #2b2410; border-top: 1px solid #8a6d22; font-size: 13px">
+    <span><b style="color: #f2c14e">CAUTION</b> · CO₂ 2.8 mmHg and rising · filters 24 % · hauler TALUS 17 here in 3:10</span>
+    <span style="color: #f2c08a">ACK [SPACE]</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const spark = (vs) => {
+      const lo = Math.min(...vs), hi = Math.max(...vs), r = (hi - lo) || 1;
+      return vs.map((v, i) => (i * 100 / (vs.length - 1)).toFixed(1) + ',' + (22 - (v - lo) / r * 20).toFixed(1)).join(' ');
+    };
+    const box = (warn) => 'background: #0e141e; border-radius: 8px; padding: 9px 11px; display: flex; flex-direction: column; gap: 4px; border: 1px solid ' + (warn ? '#f2c14e' : '#263449');
+    const vit = (label, value, unit, limits, note, colour, series, warn) => ({ label, value, unit, limits, note, colour, spark: spark(series), box: box(warn) });
+    const OK = '#5fd38a', CAU = '#f2c14e', BAD = '#ff6b5e';
+    const cell = (text, c, first) => ({ text, style: 'padding: 5px ' + (first ? '10px' : '8px') + '; border-top: 1px solid #1c2738' + (c ? '; color: ' + c : '') });
+    const crew = [['Hale · eng', '78', '98', '36.8', OK], ['Iyer · sci', '72', '98', '36.7', OK], ['Brandt · eng', '88', '97', '37.0', CAU], ['Sato · sec', '84', '98', '36.9', OK], ['Novak · asleep', '58', '97', '36.4', OK], ['Quill · col', '75', '98', '36.6', OK]];
+    const cam = (name, img, alt, filt) => ({ name, img, alt, imgStyle: 'width: 100%; height: 100%; object-fit: cover; display: block' + (filt ? '; filter: ' + filt : '') });
+    return {
+      channels: [
+        { name: 'Hauler TALUS 17', sub: 'here in 3:10 · video' }, { name: 'Ship in orbit', sub: 'via relay · 1.3 s delay' },
+        { name: 'Habitat 01', sub: 'voice + video' }, { name: 'Habitat 02', sub: 'voice + video' },
+        { name: 'Medbay', sub: 'video consult' }, { name: 'All stations', sub: 'broadcast · voice' }
+      ],
+      vitals: [
+        vit('O₂', '20.4', 'kPa', '19.5–23.1', 'partial pressure · 20.1 %', '#5ec8f0', [20.6, 20.6, 20.5, 20.5, 20.5, 20.4, 20.4, 20.4, 20.4, 20.4], false),
+        vit('CO₂', '2.8', 'mmHg', 'limit 3.0', '≈ 3,700 ppm · rising', CAU, [1.6, 1.7, 1.8, 1.9, 2.1, 2.2, 2.4, 2.5, 2.7, 2.8], true),
+        vit('PRESSURE', '100.8', 'kPa', '97.9–102.7', 'sea level 101.3', '#c9d6e6', [100.9, 100.8, 100.8, 100.9, 100.8, 100.8, 100.7, 100.8, 100.8, 100.8], false),
+        vit('CABIN', '22.4', '°C', '18–27', 'outside −4 °C · heaters 38 %', OK, [21.8, 21.6, 21.5, 21.7, 22.0, 22.3, 22.5, 22.4, 22.4, 22.4], false),
+        vit('HUMIDITY', '48', '% RH', '25–70', 'dew point 11 °C', '#7fd6c2', [46, 47, 47, 48, 49, 49, 48, 48, 48, 48], false),
+        vit('RADIATION', '0.18', 'µSv/h', 'outside 0.26', 'like Earth at sea level', '#b79cff', [0.17, 0.18, 0.18, 0.19, 0.18, 0.18, 0.17, 0.18, 0.18, 0.18], false)
+      ],
+      power: [
+        { label: 'GRID FEED', value: '6.0', unit: 'kW', bar: 'height: 100%; width: 100%; background: #4fb3e8' },
+        { label: 'LOAD', value: '6.0', unit: 'kW · peak 7.3', bar: 'height: 100%; width: 82%; background: #4fb3e8' },
+        { label: 'BUS', value: '120', unit: 'V DC', bar: 'height: 100%; width: 50%; background: #5fd38a' },
+        { label: 'BATTERY', value: '100', unit: '% · 1 day', bar: 'height: 100%; width: 100%; background: #5fd38a' }
+      ],
+      stores: [
+        { name: 'Water', left: '2.0 days', colour: '#e6edf5', detail: '120 / 180 · recycler 50 %', bar: 'height: 100%; width: 67%; background: #4fb3e8' },
+        { name: 'Food', left: '1.3 days', colour: CAU, detail: '40 / 90 · grows half', bar: 'height: 100%; width: 44%; background: ' + CAU },
+        { name: 'CO₂ filters', left: '0.8 days', colour: '#ff8b80', detail: '1.2 / 5 · 1.5 a day', bar: 'height: 100%; width: 24%; background: ' + BAD }
+      ],
+      log: [
+        { t: '14:18', cls: 'CAUTION', tag: 'font-weight: 700; color: ' + CAU, text: 'CO₂ 2.8 mmHg and rising (limit 3.0).' },
+        { t: '14:02', cls: 'ADVISORY', tag: 'font-weight: 700; color: #9fdcff', text: 'Food store below 1.5 days.' },
+        { t: '12:55', cls: 'INFO', tag: 'font-weight: 700; color: #8fa3bd', text: '2 grazers on the north motion sensor.' }
+      ],
+      cams: [
+        cam('PORCH', '/_blob/c1834e1009d74c12fb210c2048281046', 'Porch camera', ''),
+        cam('MAST · WIDE', '/_blob/0a92edd19d8ce7ba87369c1f127aa400', 'Mast camera', ''),
+        cam('OVERHEAD · IR', '/_blob/c902bf8b6ea0e7c576350839072f161e', 'Overhead infrared camera', 'grayscale(1) contrast(1.3) brightness(1.1)'),
+        cam('MODULE A', '/_blob/9867cbbc51b9bbac4bcbceac3c16027a', 'Inside camera', '')
+      ],
+      crew: crew.flatMap((r) => [cell(r[0], null, true), cell(r[1], '#5fd38a'), cell(r[2], '#5ec8f0'), cell(r[3]), { text: '●', style: 'padding: 5px 8px; border-top: 1px solid #1c2738; color: ' + r[4] }])
+    };
+  }
+}
+</script>
+</body>
+</html>
