@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Building monitor vector display</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#8dffb5}a:hover{color:#d8ffe6}
+@keyframes vblink{0%,55%{opacity:1}56%,100%{opacity:0.35}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; background: #000; color: #5cf08a; font-family: 'Share Tech Mono', monospace; font-size: 13px; letter-spacing: 0.03em; text-shadow: 0 0 3px #5cf08a, 0 0 9px rgba(92, 240, 138, 0.45); display: flex; flex-direction: column">
+  <div style="height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid #2c8a4b">
+    <span style="color: #b6ffcc">HAB-03 MK2 GARDEN · BASE 1 · TARSIS</span>
+    <span>DAY 003 14:20:07</span>
+    <span>AOS · SIGNAL ACQUIRED · UPDATED 4 S AGO</span>
+  </div>
+  <div style="height: 28px; flex-shrink: 0; display: flex; align-items: center; gap: 14px; padding: 0 12px; border-bottom: 1px solid #8dffb5; color: #d8ffe6; text-shadow: 0 0 4px #8dffb5, 0 0 14px #8dffb5">
+    <span style="animation: vblink 1.1s infinite">▶ CAUTION ◀</span><span>PPCO2 2.80 TORR RISING · LIMIT 3.00 · CO2 FILTERS 24 % · HAULER TALUS17 ETA 03:10</span><span style="margin-left: auto">&lt;SPACE&gt; ACK</span>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; display: grid; grid-template-columns: 362px minmax(0, 1fr) 352px; gap: 12px; padding: 10px 12px">
+    <div style="display: flex; flex-direction: column; gap: 7px; min-height: 0">
+      <div style="color: #2c8a4b">─── VIDEO LINK · CH1 COLONY HUB ───</div>
+      <div style="position: relative; width: 362px; height: 200px; background: #000">
+        <img src="/_blob/79099b7b56dd1b79e43df32e95cea51d" alt="Video call: Chief Okafor at the Colony Hub" style="width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.75; filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(3) brightness(0.7) contrast(1.6)">
+        <div style="position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-left: 1.5px solid #8dffb5; border-top: 1.5px solid #8dffb5" aria-hidden="true"></div>
+        <div style="position: absolute; right: 0; top: 0; width: 20px; height: 20px; border-right: 1.5px solid #8dffb5; border-top: 1.5px solid #8dffb5" aria-hidden="true"></div>
+        <div style="position: absolute; left: 0; bottom: 0; width: 20px; height: 20px; border-left: 1.5px solid #8dffb5; border-bottom: 1.5px solid #8dffb5" aria-hidden="true"></div>
+        <div style="position: absolute; right: 0; bottom: 0; width: 20px; height: 20px; border-right: 1.5px solid #8dffb5; border-bottom: 1.5px solid #8dffb5" aria-hidden="true"></div>
+        <span style="position: absolute; left: 8px; top: 6px; color: #d8ffe6">● LIVE · OKAFOR · OPS</span>
+        <span style="position: absolute; right: 8px; top: 6px">SNR 24 DB · DLY 0.0 S</span>
+        <div style="position: absolute; right: 8px; bottom: 8px; width: 100px; height: 56px; border: 1px solid #8dffb5; overflow: hidden">
+          <img src="/_blob/85684b6eda5c30df0855224705131158" alt="Your camera" style="width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.75; filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(3) brightness(0.7) contrast(1.6)">
+        </div>
+      </div>
+      <div style="display: flex; gap: 6px">
+        <button style="flex: 1 1 0; min-height: 34px; background: transparent; color: #5cf08a; border: 1px solid #2c8a4b; font-family: inherit; font-size: 12px">&lt;M&gt; MUTE</button>
+        <button style="flex: 1 1 0; min-height: 34px; background: transparent; color: #5cf08a; border: 1px solid #2c8a4b; font-family: inherit; font-size: 12px">&lt;C&gt; CAM</button>
+        <button style="flex: 1 1 0; min-height: 34px; background: transparent; color: #d8ffe6; border: 1.5px solid #8dffb5; box-shadow: 0 0 6px rgba(141, 255, 181, 0.6); font-family: inherit; font-size: 12px">&lt;V&gt; TALK</button>
+        <button style="flex: 1 1 0; min-height: 34px; background: transparent; color: #5cf08a; border: 1px solid #2c8a4b; font-family: inherit; font-size: 12px">&lt;E&gt; END</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px; line-height: 1.4">
+        <span style="color: #3fb868">13:41 HUB&gt; RUN SCRUBBER ON HIGH. REPORT AT 3.0.</span>
+        <span>14:18 HAB&gt; NOW 2.8. HOLDING. BRANDT HAS A HEADACHE.</span>
+        <span style="color: #3fb868">14:19 HUB&gt; COPY. MEDBAY ON CH4 IF WORSE.<span style="animation: vblink 0.9s infinite">_</span></span>
+      </div>
+      <div style="color: #2c8a4b">─── CHANNELS ───</div>
+      <div style="display: flex; flex-direction: column; line-height: 1.55">
+        <sc-for list="{{ channels }}" as="c" hint-placeholder-count="6"><span style="{{ c.style }}">{{ c.line }}</span></sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 7px; min-height: 0">
+      <div style="color: #2c8a4b">─── TELEMETRY · AIR · THERMAL · POWER ───</div>
+      <div style="display: grid; grid-template-columns: 112px 92px 70px 52px 82px minmax(0, 1fr); column-gap: 4px; row-gap: 1px; line-height: 1.45">
+        <span style="color: #2c8a4b">TAG</span><span style="color: #2c8a4b">PARAM</span><span style="color: #2c8a4b; text-align: right">VALUE</span><span style="color: #2c8a4b">UNIT</span><span style="color: #2c8a4b">LIMIT</span><span style="color: #2c8a4b">LEVEL</span>
+        <sc-for list="{{ tele }}" as="r" hint-placeholder-count="9">
+          <span style="{{ r.c }}">{{ r.tag }}</span><span style="{{ r.c }}">{{ r.p }}</span><span style="{{ r.cr }}">{{ r.v }}</span><span style="{{ r.c }}">{{ r.u }}</span><span style="{{ r.c }}">{{ r.lim }}</span>
+          <div style="display: flex; align-items: center"><div style="position: relative; width: 100%; height: 9px; border: 1px solid #2c8a4b"><div style="{{ r.bar }}"></div></div></div>
+        </sc-for>
+      </div>
+      <div style="color: #2c8a4b">─── STORES · SUPPLY ───</div>
+      <div style="display: grid; grid-template-columns: 112px 84px minmax(0, 1fr) 56px 128px; column-gap: 6px; row-gap: 1px; line-height: 1.45">
+        <sc-for list="{{ stores }}" as="r" hint-placeholder-count="9">
+          <span style="{{ r.c }}">{{ r.n }}</span><span style="{{ r.cr }}">{{ r.have }}</span>
+          <div style="display: flex; align-items: center"><div style="position: relative; width: 100%; height: 9px; border: 1px solid #2c8a4b"><div style="{{ r.bar }}"></div></div></div>
+          <span style="{{ r.cr }}">{{ r.lasts }}</span><span style="{{ r.c }}; white-space: nowrap; overflow: hidden">{{ r.note }}</span>
+        </sc-for>
+      </div>
+      <div style="display: flex; justify-content: space-between; color: #d8ffe6; padding-top: 2px">
+        <span>LASTS ALONE 0.8 D · CO2 FILTERS</span><span style="color: #3fb868">TALUS17 +6 FILT → 2.7 D</span>
+      </div>
+      <div style="flex-grow: 1; min-height: 0; display: flex; gap: 8px">
+        <div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 2px">
+          <span style="color: #2c8a4b">PPCO2 · 12 H · LIMIT 3.0</span>
+          <canvas ref="{{ setCo2 }}" aria-label="CO2 trend trace, rising toward the limit" style="width: 100%; height: 72px; display: block; border: 1px solid #1c6b36"></canvas>
+        </div>
+        <div style="flex: 1 1 0; display: flex; flex-direction: column; gap: 2px">
+          <span style="color: #2c8a4b">LOAD KW · 12 H · BUS 120 V</span>
+          <canvas ref="{{ setPwr }}" aria-label="Power load trace" style="width: 100%; height: 72px; display: block; border: 1px solid #1c6b36"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 7px; min-height: 0">
+      <div style="color: #2c8a4b">─── CAMERAS ───</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{ cams }}" as="c" hint-placeholder-count="4">
+          <div style="position: relative; height: 92px; border: 1px solid #2c8a4b; overflow: hidden; background: #000">
+            <img src="{{ c.img }}" alt="{{ c.alt }}" style="width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.7; filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(3) brightness(0.7) contrast(1.6)">
+            <span style="position: absolute; left: 5px; top: 3px; font-size: 11px">{{ c.name }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="color: #2c8a4b">─── CREW VITALS · CLICK A NAME ───</div>
+      <div style="display: grid; grid-template-columns: 1.6fr 0.6fr 0.7fr 0.7fr 0.9fr; line-height: 1.45">
+        <span style="color: #2c8a4b">NAME</span><span style="color: #2c8a4b">HR</span><span style="color: #2c8a4b">SPO2</span><span style="color: #2c8a4b">TEMP</span><span style="color: #2c8a4b">STAT</span>
+        <sc-for list="{{ crew }}" as="m" hint-placeholder-count="6">
+          <button onClick="{{ m.pick }}" style="{{ m.style }}">{{ m.name }}</button><span style="{{ m.c }}">{{ m.hr }}</span><span style="{{ m.c }}">{{ m.spo2 }}</span><span style="{{ m.c }}">{{ m.temp }}</span><span style="{{ m.c }}">{{ m.stat }}</span>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px; flex-grow: 1; min-height: 0">
+        <span style="color: #2c8a4b">ECG · {{ ecgName }} · {{ ecgHr }} BPM</span>
+        <canvas ref="{{ setEcg }}" aria-label="Heartbeat trace of the selected crew member" style="width: 100%; height: 72px; display: block; border: 1px solid #1c6b36"></canvas>
+      </div>
+      <div style="line-height: 1.4; color: #3fb868">EXT · MOTION N 2 CONTACTS 40 M · OAT −4 C</div>
+    </div>
+  </div>
+
+  <div style="height: 28px; flex-shrink: 0; display: flex; align-items: center; gap: 18px; padding: 0 12px; border-top: 1px solid #2c8a4b; color: #3fb868">
+    <span>&lt;F1&gt; HELP</span><span>&lt;F2&gt; MAP</span><span>&lt;F3&gt; COMMS</span><span>&lt;F4&gt; POWER</span><span>&lt;F5&gt; CREW</span><span>&lt;F6&gt; BLDG</span><span>&lt;F9&gt; LOG</span><span>&lt;F10&gt; ACK ALL</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { crew: 2 };
+    this.cv = { ecg: null, co2: null, pwr: null };
+    this.raf = 0;
+    this.last = 0;
+    this.T = 0;
+    this.beam = { ecg: { x: 0, y: null }, co2: { x: 0, y: null }, pwr: { x: 0, y: null } };
+    this.CREW = [['HALE ENG', 78, 98, '36.8', 'OK'], ['IYER SCI', 72, 98, '36.7', 'OK'], ['BRANDT ENG', 88, 97, '37.0', 'HDACHE'], ['SATO SEC', 84, 98, '36.9', 'OK'], ['NOVAK COL', 58, 97, '36.4', 'SLEEP'], ['QUILL COL', 75, 98, '36.6', 'OK']];
+    const mk = (key) => (el) => {
+      this.cv[key] = el;
+      if (el) {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        el.width = Math.round(el.clientWidth * dpr) || 300;
+        el.height = Math.round(el.clientHeight * dpr) || 72;
+        el._dpr = dpr;
+      }
+      if (el && !this.raf) this.raf = requestAnimationFrame((t) => this.frame(t));
+    };
+    this.setEcg = mk('ecg');
+    this.setCo2 = mk('co2');
+    this.setPwr = mk('pwr');
+  }
+  componentWillUnmount() {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+  }
+  ecgAt(ph) {
+    const g = (c, w, a) => a * Math.exp(-((ph - c) * (ph - c)) / (2 * w * w));
+    return g(0.18, 0.025, 0.12) - g(0.37, 0.01, 0.15) + g(0.4, 0.012, 1.0) - g(0.43, 0.012, 0.3) + g(0.68, 0.05, 0.25);
+  }
+  trace(key, dt, speed, decay, fn) {
+    const el = this.cv[key];
+    if (!el) return;
+    const cw = el.clientWidth, ch = el.clientHeight;   // size the buffer once layout has a size
+    if (cw > 0 && Math.abs(el.width - Math.round(cw * el._dpr)) > 1) { el.width = Math.round(cw * el._dpr); el.height = Math.round(ch * el._dpr); this.beam[key] = { x: 0, y: null }; }
+    const g = el.getContext('2d');
+    const W = el.width / el._dpr, H = el.height / el._dpr;
+    g.setTransform(el._dpr, 0, 0, el._dpr, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    g.shadowBlur = 0;
+    g.fillStyle = 'rgba(0, 0, 0, ' + decay + ')';
+    g.fillRect(0, 0, W, H);
+    fn.grid && fn.grid(g, W, H);
+    const b = this.beam[key];
+    const steps = Math.max(1, Math.ceil(dt * speed / 0.5));
+    g.shadowColor = 'rgba(92, 240, 138, 0.95)';
+    g.shadowBlur = 8;
+    g.strokeStyle = 'rgba(216, 255, 230, 0.95)';
+    g.lineWidth = 1.6;
+    g.beginPath();
+    for (let i = 0; i < steps; i++) {
+      const nx = b.x + dt * speed / steps;
+      if (nx > W) { b.x = 0; b.y = null; continue; }
+      const ny = fn.y(nx / W, W, H, this.T - dt + dt * (i + 1) / steps);
+      if (b.y === null) g.moveTo(nx, ny); else { g.moveTo(b.x, b.y); g.lineTo(nx, ny); }
+      b.x = nx; b.y = ny;
+    }
+    g.stroke();
+    g.fillStyle = '#ffffff';
+    if (b.y !== null) { g.beginPath(); g.arc(b.x, b.y, 1.8, 0, Math.PI * 2); g.fill(); }
+  }
+  frame(t) {
+    if (!this.cv.ecg && !this.cv.co2 && !this.cv.pwr) { this.raf = 0; return; }
+    this.raf = requestAnimationFrame((tt) => this.frame(tt));
+    if (!this.last) this.last = t;
+    const dt = Math.min(0.05, (t - this.last) / 1000);
+    this.last = t;
+    this.T += dt;
+    const hr = this.CREW[this.state.crew][1];
+    const T = this.T;
+    const steady = (g, path, v, k) => { const a = v * k / (1 - v + v * k); g.strokeStyle = 'rgba(141, 255, 181, ' + Math.min(1, a).toFixed(3) + ')'; g.lineWidth = 1; g.setLineDash([3, 4]); g.beginPath(); path(); g.stroke(); g.setLineDash([]); };
+    this.trace('ecg', dt, 120, 0.035, { y: (x, W, H, ts) => { const ph = (ts * hr / 60) % 1; return H * 0.62 - this.ecgAt(ph) * H * 0.48 + (Math.random() - 0.5) * 0.8; } });
+    const co2 = (x) => 1.6 + 1.2 * Math.pow(x, 1.4) + 0.05 * Math.sin(x * 40);
+    this.trace('co2', dt, 260, 0.03, {
+      grid: (g, W, H) => steady(g, () => { const y = H - (3.0 - 1.0) / 2.5 * H; g.moveTo(0, y); g.lineTo(W, y); }, 0.5, 0.03),
+      y: (x, W, H) => H - (co2(x) - 1.0) / 2.5 * H
+    });
+    const load = (x) => 5.8 + 0.8 * Math.sin(x * 6.3 + 1.2) + 0.9 * Math.exp(-Math.pow((x - 0.35) / 0.08, 2)) + 0.1 * Math.sin(x * 70);
+    this.trace('pwr', dt, 260, 0.03, {
+      grid: (g, W, H) => steady(g, () => { const y = H - (7.5 - 3) / 5 * H; g.moveTo(0, y); g.lineTo(W, y); }, 0.45, 0.03),
+      y: (x, W, H) => H - (load(x) - 3) / 5 * H
+    });
+  }
+  renderVals() {
+    const N = 'color: #5cf08a', HOT = 'color: #d8ffe6; text-shadow: 0 0 4px #8dffb5, 0 0 14px #8dffb5';
+    const bar = (f, hot) => 'position: absolute; left: 1px; top: 1px; bottom: 1px; width: calc(' + Math.round(f * 100) + '% - 2px); background: repeating-linear-gradient(90deg, ' + (hot ? '#d8ffe6' : '#8dffb5') + ' 0 1px, transparent 1px 3px)' + (hot ? '; animation: vblink 1.1s infinite' : '');
+    const T = [
+      ['HAB03-AR-001', 'PPO2', '153.0', 'TORR', '146–173', 0.55], ['HAB03-AR-002', 'PPCO2', '2.80', 'TORR', '< 3.00', 0.93, 1], ['HAB03-AR-003', 'CABIN P', '756.1', 'TORR', '734–770', 0.6],
+      ['HAB03-TH-001', 'CABIN T', '22.4', 'C', '18–27', 0.49], ['HAB03-TH-002', 'RH', '48', '%', '25–70', 0.51], ['HAB03-RD-001', 'DOSE RATE', '0.18', 'USV/H', '< 1.0', 0.18],
+      ['HAB03-EP-001', 'BUS V', '120.2', 'VDC', '116–124', 0.53], ['HAB03-EP-002', 'LOAD', '6.0', 'KW', '< 7.5', 0.8], ['HAB03-EP-003', 'BATT SOC', '100', '%', '> 20', 1]
+    ];
+    const S = [
+      ['POTABLE H2O', '120/180 L', 0.67, '2.0 D', 'CLEAN TANK'], ['WASTE H2O', '46/60 L', 0.77, '—', 'PROC 50 %'], ['FOOD', '40/90 KG', 0.44, '1.3 D', 'GROWS HALF'],
+      ['CO2 FILTERS', '1.2/5 EA', 0.24, '0.8 D', 'BELOW 1/4', 1], ['O2 RESERVE', '18/24 KG', 0.75, '—', 'LEAKS · AIRLOCK'], ['N2 RESERVE', '9/12 KG', 0.75, '—', 'REPRESS'],
+      ['SPARE KITS', 'M2 E1 R0', 0.3, '—', 'ROVER KIT SHORT'], ['MEDICAL', '4/6 EA', 0.67, '—', '1 USED 14:05'], ['BATTERY', '144 KWH', 1, '1.0 D', 'OUTAGE ONLY']
+    ];
+    const sel = this.state.crew;
+    return {
+      setEcg: this.setEcg, setCo2: this.setCo2, setPwr: this.setPwr,
+      ecgName: this.CREW[sel][0], ecgHr: String(this.CREW[sel][1]),
+      tele: T.map((r) => { const c = r[6] ? HOT : N; return { tag: (r[6] ? '▶' : ' ') + r[0], p: r[1], v: r[2], u: r[3], lim: r[4], c: c + '; white-space: pre', cr: c + '; text-align: right', bar: bar(r[5], r[6]) }; }),
+      stores: S.map((r) => { const c = r[5] ? HOT : N; return { n: (r[5] ? '▶' : ' ') + r[0], have: r[1], lasts: r[3], note: r[4], c: c + '; white-space: pre', cr: c + '; text-align: right', bar: bar(r[2], r[5]) }; }),
+      crew: this.CREW.map((m, i) => {
+        const hot = m[4] === 'HDACHE', on = i === sel;
+        const c = hot ? HOT : N;
+        return {
+          name: (on ? '> ' : '  ') + m[0], hr: String(m[1]), spo2: String(m[2]), temp: m[3], stat: m[4], c,
+          pick: () => { this.beam.ecg = { x: 0, y: null }; this.setState({ crew: i }); },
+          style: 'padding: 0; text-align: left; white-space: pre; background: transparent; border: none; cursor: pointer; font-family: inherit; font-size: 13px; ' + (on ? 'color: #d8ffe6; text-shadow: 0 0 4px #8dffb5, 0 0 12px #8dffb5' : c)
+        };
+      }),
+      channels: [['CH1', 'COLONY HUB', 'VIDEO · LIVE', 1], ['CH2', 'HAULER TALUS17', 'ETA 03:10'], ['CH3', 'HAB-01', 'IDLE'], ['CH4', 'MEDBAY', 'VIDEO'], ['CH5', 'SHIP VIA RELAY-1', 'DLY 1.3 S'], ['CH9', 'ALL STATIONS', 'BROADCAST']]
+        .map(([ch, who, st, on]) => ({ line: (on ? '> ' : '  ') + ch + '  ' + who.padEnd(17, ' ') + st, style: 'white-space: pre; ' + (on ? 'color: #d8ffe6' : 'color: #3fb868') })),
+      cams: [
+        { name: 'CAM1 PORCH', img: '/_blob/c1834e1009d74c12fb210c2048281046', alt: 'Porch camera' },
+        { name: 'CAM2 MAST', img: '/_blob/0a92edd19d8ce7ba87369c1f127aa400', alt: 'Mast camera' },
+        { name: 'CAM3 OVHD IR', img: '/_blob/c902bf8b6ea0e7c576350839072f161e', alt: 'Overhead infrared camera' },
+        { name: 'CAM4 MOD A', img: '/_blob/9867cbbc51b9bbac4bcbceac3c16027a', alt: 'Inside camera' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
