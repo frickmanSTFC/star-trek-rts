@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Building monitor green screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&amp;family=IBM+Plex+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#010603}
+a{color:#7dff9e}a:hover{color:#c6ffd4}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; background: #020c05; color: #3dff72; font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-shadow: 0 0 5px rgba(61, 255, 114, 0.45); display: flex; flex-direction: column">
+  <div style="height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid #1d7a3a">
+    <span><b>HAB-03</b> MK2 GARDEN · BASE 1 · TARSIS</span>
+    <span>DAY 003 14:20:07</span>
+    <span>AOS · SIGNAL ACQUIRED · LAST UPDATE 4 S AGO</span>
+  </div>
+  <div style="height: 28px; flex-shrink: 0; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: #3dff72; color: #021006; text-shadow: none; font-weight: 600">
+    <span>*** CAUTION ***</span><span>PPCO2 2.80 TORR RISING · LIMIT 3.00 · CO2 FILTERS 24 % · HAULER TALUS17 ETA 03:10</span><span style="margin-left: auto">[SPACE] ACK</span>
+  </div>
+
+  <div style="flex-grow: 1; min-height: 0; display: grid; grid-template-columns: 372px minmax(0, 1fr) 352px; gap: 10px; padding: 10px">
+    <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
+      <div style="font-family: VT323, monospace; font-size: 20px; letter-spacing: 0.05em">┌ VIDEO LINK · CH1 COLONY HUB</div>
+      <div style="position: relative; width: 372px; height: 208px; border: 1px solid #3dff72; background: #000; overflow: hidden">
+        <img src="/_blob/79099b7b56dd1b79e43df32e95cea51d" alt="Video call: Chief Okafor at the Colony Hub" style="width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(3.2) brightness(0.85) contrast(1.2)">
+        <span style="position: absolute; left: 6px; top: 4px; background: rgba(2, 12, 5, 0.75); padding: 1px 5px">● REC OKAFOR · OPS</span>
+        <span style="position: absolute; right: 6px; top: 4px; background: rgba(2, 12, 5, 0.75); padding: 1px 5px">SNR 24 DB · DLY 0.0 S</span>
+        <img src="/_blob/85684b6eda5c30df0855224705131158" alt="Your camera" style="position: absolute; right: 6px; bottom: 6px; width: 104px; height: 58px; object-fit: cover; border: 1px solid #3dff72; filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(3.2) brightness(0.85)">
+      </div>
+      <div style="display: flex; gap: 6px; font-weight: 600">
+        <button style="flex: 1 1 0; min-height: 34px; background: #021006; color: #3dff72; border: 1px solid #3dff72; font-family: inherit; font-size: 12px">[M] MUTE</button>
+        <button style="flex: 1 1 0; min-height: 34px; background: #021006; color: #3dff72; border: 1px solid #3dff72; font-family: inherit; font-size: 12px">[C] CAM</button>
+        <button style="flex: 1 1 0; min-height: 34px; background: #3dff72; color: #021006; border: 1px solid #3dff72; font-family: inherit; font-size: 12px; text-shadow: none">[V] TALK</button>
+        <button style="flex: 1 1 0; min-height: 34px; background: #021006; color: #3dff72; border: 1px solid #3dff72; font-family: inherit; font-size: 12px">[E] END</button>
+      </div>
+      <div style="border: 1px solid #1d7a3a; padding: 6px 8px; display: flex; flex-direction: column; gap: 3px; line-height: 1.35">
+        <span style="color: #1fbf52">13:41 HUB&gt; RUN SCRUBBER ON HIGH. REPORT AT 3.0.</span>
+        <span>14:18 HAB&gt; NOW 2.8. HOLDING. BRANDT HAS A HEADACHE.</span>
+        <span style="color: #1fbf52">14:19 HUB&gt; COPY. MEDBAY ON CH4 IF IT GETS WORSE.<span style="background: #3dff72; color: #021006; text-shadow: none">_</span></span>
+      </div>
+      <div style="font-family: VT323, monospace; font-size: 20px; letter-spacing: 0.05em">┌ CHANNELS</div>
+      <div style="display: flex; flex-direction: column; gap: 2px; line-height: 1.5">
+        <sc-for list="{{ channels }}" as="c" hint-placeholder-count="6"><span style="{{ c.style }}">{{ c.line }}</span></sc-for>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
+      <div style="font-family: VT323, monospace; font-size: 20px; letter-spacing: 0.05em">┌ TELEMETRY · ECLSS · EPS · STORES</div>
+      <div style="border: 1px solid #1d7a3a; display: grid; grid-template-columns: 108px 100px 76px 54px 92px minmax(0, 1fr) 46px; line-height: 1.55">
+        <span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">TAG</span><span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">PARAM</span><span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a; text-align: right">VALUE</span><span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">UNIT</span><span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">LIMIT</span><span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">LEVEL</span><span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">AGE</span>
+        <sc-for list="{{ cells }}" as="c" hint-placeholder-count="84"><span style="{{ c.style }}">{{ c.text }}</span></sc-for>
+      </div>
+      <div style="border: 1px solid #1d7a3a; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px">
+        <span style="color: #1fbf52">PPCO2 TORR · LAST 12 H · LIMIT 3.0 ────────────────</span>
+        <span style="font-size: 22px; letter-spacing: 6px; line-height: 1.1">▁▁▂▂▃▃▄▅▅▆▇█</span>
+        <span style="color: #1fbf52">02:00                                          14:00</span>
+      </div>
+      <div style="flex-grow: 1; min-height: 0; border: 1px solid #1d7a3a; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; overflow: hidden">
+        <span style="color: #1fbf52">C&amp;W LOG</span>
+        <span>14:18 CAUTION   PPCO2 2.80 TORR RISING</span>
+        <span>14:02 ADVISORY  FOOD STORE BELOW 1.5 DAYS</span>
+        <span style="color: #1fbf52">12:55 INFO      2 LIFEFORMS N SENSOR 40 M</span>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
+      <div style="font-family: VT323, monospace; font-size: 20px; letter-spacing: 0.05em">┌ CAMERAS</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+        <sc-for list="{{ cams }}" as="c" hint-placeholder-count="4">
+          <div style="position: relative; height: 98px; border: 1px solid #1d7a3a; overflow: hidden; background: #000">
+            <img src="{{ c.img }}" alt="{{ c.alt }}" style="width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) sepia(1) hue-rotate(70deg) saturate(3.2) brightness(0.8) contrast(1.25)">
+            <span style="position: absolute; left: 4px; top: 2px; background: rgba(2, 12, 5, 0.75); padding: 0 4px; font-size: 11px">{{ c.name }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <div style="font-family: VT323, monospace; font-size: 20px; letter-spacing: 0.05em">┌ CREW VITALS · 6 ABOARD</div>
+      <div style="border: 1px solid #1d7a3a; display: grid; grid-template-columns: 1.6fr 0.6fr 0.7fr 0.7fr 0.9fr; line-height: 1.5">
+        <span style="padding: 1px 6px; color: #1fbf52">NAME</span><span style="padding: 1px 6px; color: #1fbf52">HR</span><span style="padding: 1px 6px; color: #1fbf52">SPO2</span><span style="padding: 1px 6px; color: #1fbf52">TEMP</span><span style="padding: 1px 6px; color: #1fbf52">STAT</span>
+        <sc-for list="{{ crew }}" as="c" hint-placeholder-count="30"><span style="{{ c.style }}">{{ c.text }}</span></sc-for>
+      </div>
+      <div style="border: 1px solid #1d7a3a; padding: 6px 8px; line-height: 1.45">
+        <span style="color: #1fbf52">EXT SENSORS</span><br>
+        MOTION N  2 CONTACTS 40 M ~60 KG<br>
+        MOTION E/S  NONE · OAT −4 C · WIND 6 M/S
+      </div>
+    </div>
+  </div>
+
+  <div style="height: 28px; flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 0 10px; border-top: 1px solid #1d7a3a">
+    <sc-for list="{{ keys }}" as="k" hint-placeholder-count="8"><span style="display: flex; gap: 4px; margin-right: 10px"><span style="background: #3dff72; color: #021006; text-shadow: none; padding: 0 4px; font-weight: 600">{{ k.key }}</span><span>{{ k.label }}</span></span></sc-for>
+  </div>
+  <div style="position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0px, rgba(0, 0, 0, 0.22) 1px, transparent 1px, transparent 3px)" aria-hidden="true"></div>
+  <div style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, 0.55) 100%)" aria-hidden="true"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const N = 'padding: 1px 6px', INV = 'padding: 1px 6px; background: #3dff72; color: #021006; text-shadow: none; font-weight: 600';
+    const bar = (f) => { const n = Math.round(f * 12); return '█'.repeat(n) + '░'.repeat(12 - n); };
+    const rows = [
+      ['HAB03-AR-001', 'PPO2', '153.0', 'TORR', '146–173', 0.55, '4S', false],
+      ['HAB03-AR-002', 'PPCO2', '2.80', 'TORR', '< 3.00', 0.93, '4S', true],
+      ['HAB03-AR-003', 'CABIN P', '756.1', 'TORR', '734–770', 0.6, '4S', false],
+      ['HAB03-TH-001', 'CABIN T', '22.4', 'C', '18–27', 0.49, '4S', false],
+      ['HAB03-TH-002', 'RH', '48', '%', '25–70', 0.51, '4S', false],
+      ['HAB03-RD-001', 'DOSE RATE', '0.18', 'USV/H', '< 1.0', 0.18, '9S', false],
+      ['HAB03-EP-001', 'BUS V', '120.2', 'VDC', '116–124', 0.53, '1S', false],
+      ['HAB03-EP-002', 'LOAD', '6.0', 'KW', '< 7.5', 0.8, '1S', false],
+      ['HAB03-EP-003', 'BATT SOC', '100', '%', '> 20', 1.0, '1S', false],
+      ['HAB03-WS-001', 'H2O STORE', '120', 'L', '2.0 D', 0.67, '30S', false],
+      ['HAB03-WS-002', 'FOOD', '40', 'KG', '1.3 D', 0.44, '30S', false],
+      ['HAB03-WS-003', 'CO2 FILT', '1.2', 'EA', '0.8 D', 0.24, '30S', true]
+    ];
+    const cells = rows.flatMap((r) => {
+      const s = r[7] ? INV : N;
+      return [r[0], r[1], r[2], r[3], r[4], bar(r[5]), r[6]].map((t, i) => ({ text: t, style: s + (i === 2 ? '; text-align: right' : '') + (i === 5 ? '; letter-spacing: -1px' : '') }));
+    });
+    const crewRows = [['HALE ENG', '78', '98', '36.8', 'OK'], ['IYER SCI', '72', '98', '36.7', 'OK'], ['BRANDT ENG', '88', '97', '37.0', 'HDACHE'], ['SATO SEC', '84', '98', '36.9', 'OK'], ['NOVAK COL', '58', '97', '36.4', 'SLEEP'], ['QUILL COL', '75', '98', '36.6', 'OK']];
+    return {
+      cells,
+      crew: crewRows.flatMap((r) => r.map((t) => ({ text: t, style: r[4] === 'HDACHE' ? INV : N }))),
+      channels: [
+        ['CH1', 'COLONY HUB', 'VIDEO · LIVE', true], ['CH2', 'HAULER TALUS17', 'ETA 03:10', false], ['CH3', 'HAB-01', 'IDLE', false],
+        ['CH4', 'MEDBAY', 'VIDEO', false], ['CH5', 'SHIP VIA RELAY-1', 'DLY 1.3 S', false], ['CH9', 'ALL STATIONS', 'BROADCAST', false]
+      ].map(([ch, who, st, on]) => ({ line: (on ? '► ' : '  ') + ch + '  ' + who.padEnd(17, ' ') + st, style: (on ? 'font-weight: 600; ' : 'color: #1fbf52; ') + 'white-space: pre' })),
+      cams: [
+        { name: 'CAM1 PORCH', img: '/_blob/c1834e1009d74c12fb210c2048281046', alt: 'Porch camera' },
+        { name: 'CAM2 MAST', img: '/_blob/0a92edd19d8ce7ba87369c1f127aa400', alt: 'Mast camera' },
+        { name: 'CAM3 OVHD IR', img: '/_blob/c902bf8b6ea0e7c576350839072f161e', alt: 'Overhead infrared camera' },
+        { name: 'CAM4 MOD A', img: '/_blob/9867cbbc51b9bbac4bcbceac3c16027a', alt: 'Inside camera' }
+      ],
+      keys: [['F1', 'HELP'], ['F2', 'CAMS'], ['F3', 'COMMS'], ['F4', 'POWER'], ['F5', 'CREW'], ['F6', 'BLDG'], ['F9', 'LOG'], ['F10', 'ACK ALL']].map(([key, label]) => ({ key, label }))
+    };
+  }
+}
+</script>
+</body>
+</html>
