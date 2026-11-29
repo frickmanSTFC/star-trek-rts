@@ -52,21 +52,24 @@ a{color:#7dff9e}a:hover{color:#c6ffd4}
     </div>
 
     <div style="display: flex; flex-direction: column; gap: 8px; min-height: 0">
-      <div style="font-family: VT323, monospace; font-size: 20px; letter-spacing: 0.05em">┌ TELEMETRY · ECLSS · EPS · STORES</div>
+      <div style="font-family: VT323, monospace; font-size: 20px; letter-spacing: 0.05em">┌ TELEMETRY · AIR · THERMAL · POWER</div>
       <div style="border: 1px solid #1d7a3a; display: grid; grid-template-columns: 108px 100px 76px 54px 92px minmax(0, 1fr) 46px; line-height: 1.55">
         <span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">TAG</span><span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">PARAM</span><span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a; text-align: right">VALUE</span><span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">UNIT</span><span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">LIMIT</span><span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">LEVEL</span><span style="padding: 2px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">AGE</span>
-        <sc-for list="{{ cells }}" as="c" hint-placeholder-count="84"><span style="{{ c.style }}">{{ c.text }}</span></sc-for>
+        <sc-for list="{{ cells }}" as="c" hint-placeholder-count="63"><span style="{{ c.style }}">{{ c.text }}</span></sc-for>
       </div>
-      <div style="border: 1px solid #1d7a3a; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px">
-        <span style="color: #1fbf52">PPCO2 TORR · LAST 12 H · LIMIT 3.0 ────────────────</span>
-        <span style="font-size: 22px; letter-spacing: 6px; line-height: 1.1">▁▁▂▂▃▃▄▅▅▆▇█</span>
-        <span style="color: #1fbf52">02:00                                          14:00</span>
+      <div style="font-family: VT323, monospace; font-size: 20px; letter-spacing: 0.05em">┌ STORES · SUPPLY</div>
+      <div style="border: 1px solid #1d7a3a; display: grid; grid-template-columns: 116px 92px minmax(0, 1fr) 64px 132px; line-height: 1.5">
+        <span style="padding: 1px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">STORE</span><span style="padding: 1px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a; text-align: right">HAVE / MAX</span><span style="padding: 1px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">LEVEL</span><span style="padding: 1px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a; text-align: right">LASTS</span><span style="padding: 1px 6px; color: #1fbf52; border-bottom: 1px solid #1d7a3a">NOTE</span>
+        <sc-for list="{{ stores }}" as="c" hint-placeholder-count="45"><span style="{{ c.style }}">{{ c.text }}</span></sc-for>
       </div>
-      <div style="flex-grow: 1; min-height: 0; border: 1px solid #1d7a3a; padding: 6px 8px; display: flex; flex-direction: column; gap: 2px; overflow: hidden">
+      <div style="border: 1px solid #3dff72; padding: 5px 8px; display: flex; flex-direction: column; gap: 1px; line-height: 1.45">
+        <span>LASTS ALONE <b>0.8 D</b> · LIMITED BY CO2 FILTERS</span>
+        <span style="color: #1fbf52">NEXT RUN  TALUS17 ETA 03:10 · +60 L H2O · +40 KG FOOD · +6 FILT → LASTS 2.7 D</span>
+      </div>
+      <div style="flex-grow: 1; min-height: 0; border: 1px solid #1d7a3a; padding: 4px 8px; display: flex; flex-direction: column; gap: 1px; overflow: hidden">
         <span style="color: #1fbf52">C&amp;W LOG</span>
         <span>14:18 CAUTION   PPCO2 2.80 TORR RISING</span>
         <span>14:02 ADVISORY  FOOD STORE BELOW 1.5 DAYS</span>
-        <span style="color: #1fbf52">12:55 INFO      2 LIFEFORMS N SENSOR 40 M</span>
       </div>
     </div>
 
@@ -114,11 +117,24 @@ class Component extends DCLogic {
       ['HAB03-RD-001', 'DOSE RATE', '0.18', 'USV/H', '< 1.0', 0.18, '9S', false],
       ['HAB03-EP-001', 'BUS V', '120.2', 'VDC', '116–124', 0.53, '1S', false],
       ['HAB03-EP-002', 'LOAD', '6.0', 'KW', '< 7.5', 0.8, '1S', false],
-      ['HAB03-EP-003', 'BATT SOC', '100', '%', '> 20', 1.0, '1S', false],
-      ['HAB03-WS-001', 'H2O STORE', '120', 'L', '2.0 D', 0.67, '30S', false],
-      ['HAB03-WS-002', 'FOOD', '40', 'KG', '1.3 D', 0.44, '30S', false],
-      ['HAB03-WS-003', 'CO2 FILT', '1.2', 'EA', '0.8 D', 0.24, '30S', true]
+      ['HAB03-EP-003', 'BATT SOC', '100', '%', '> 20', 1.0, '1S', false]
     ];
+    const bar10 = (f) => { const n = Math.round(f * 10); return '█'.repeat(n) + '░'.repeat(10 - n); };
+    const store = [
+      ['POTABLE H2O', '120/180 L', 0.67, '2.0 D', 'CLEAN TANK', false],
+      ['WASTE H2O', '46/60 L', 0.77, '—', 'PROC: PROCESS 50 %', false],
+      ['FOOD', '40/90 KG', 0.44, '1.3 D', 'GROWS HALF', false],
+      ['CO2 FILTERS', '1.2/5 EA', 0.24, '0.8 D', 'BELOW 1/4', true],
+      ['O2 RESERVE', '18/24 KG', 0.75, '—', 'LEAKS · AIRLOCK', false],
+      ['N2 RESERVE', '9/12 KG', 0.75, '—', 'REPRESS', false],
+      ['SPARE KITS', 'M2 E1 R0', 0.3, '—', 'ROVER KIT SHORT', false],
+      ['MEDICAL', '4/6 EA', 0.67, '—', '1 USED 14:05', false],
+      ['BATTERY', '144 KWH', 1.0, '1.0 D', 'OUTAGE ONLY', false]
+    ];
+    const stores = store.flatMap((r) => {
+      const s = r[5] ? INV : N;
+      return [r[0], r[1], bar10(r[2]), r[3], r[4]].map((t, i) => ({ text: t, style: s + ((i === 1 || i === 3) ? '; text-align: right' : '') + (i === 2 ? '; letter-spacing: -1px' : '') + (i === 4 ? '; white-space: nowrap; overflow: hidden' : '') }));
+    });
     const cells = rows.flatMap((r) => {
       const s = r[7] ? INV : N;
       return [r[0], r[1], r[2], r[3], r[4], bar(r[5]), r[6]].map((t, i) => ({ text: t, style: s + (i === 2 ? '; text-align: right' : '') + (i === 5 ? '; letter-spacing: -1px' : '') }));
@@ -126,6 +142,7 @@ class Component extends DCLogic {
     const crewRows = [['HALE ENG', '78', '98', '36.8', 'OK'], ['IYER SCI', '72', '98', '36.7', 'OK'], ['BRANDT ENG', '88', '97', '37.0', 'HDACHE'], ['SATO SEC', '84', '98', '36.9', 'OK'], ['NOVAK COL', '58', '97', '36.4', 'SLEEP'], ['QUILL COL', '75', '98', '36.6', 'OK']];
     return {
       cells,
+      stores,
       crew: crewRows.flatMap((r) => r.map((t) => ({ text: t, style: r[4] === 'HDACHE' ? INV : N }))),
       channels: [
         ['CH1', 'COLONY HUB', 'VIDEO · LIVE', true], ['CH2', 'HAULER TALUS17', 'ETA 03:10', false], ['CH3', 'HAB-01', 'IDLE', false],
