@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import building_kit as K  # noqa: E402
 from building_kit import MT, P, bx, zcyl, sphere, empty, railing, bent_pipe, grating, diamond_plate, cylinder, torus, beam  # noqa: E402
 import bmesh  # noqa: E402
+import bpy  # noqa: E402
 
 MARK = int(K.arg("--mark", "0"))
 CFG = K.setup("prefab_habitat")
@@ -710,10 +711,33 @@ def main():
              "close": ((4.5, -9.0, 3.4), (0.3, -0.8, 1.9), 26),
              "night": ((-8.0, -15.5, 8.0), (0.0, 0.2, 2.0), 32),
              "top": ((0, -0.01, 80), (0, 0, 0), "ortho", 17),
-             "back": ((-11.0, 14.0, 8.0), (0.0, 0.5, 2.0), 32)}
-    K.finish(root, KEEP, SEPARATE, "HabitatGrime", MAT_Z, shots=shots, night_lights=night, signs=SIGNS, rover_at=(-8.5, -5.5, 160))
-    if "--interior" in K.argv:   # mockup cutaway beside the model; after finish, so it is never joined, baked or exported
+             "back": ((-11.0, 14.0, 8.0), (0.0, 0.5, 2.0), 32),
+             "inside": ((16.5, -7.5, 11.5), (14.0, 2.2 if TWIN else 0.0, 1.0), 30)}
+
+    def cutaway():   # preview-only: the inside beside the model, with crew figures for scale
         PEOPLE[:] = interior(14.0)
+        crew(PEOPLE)
+    K.finish(root, KEEP, SEPARATE, "HabitatGrime", MAT_Z, shots=shots, night_lights=night, signs=SIGNS, rover_at=(-8.5, -5.5, 160),
+             extras=cutaway if CFG["preview"] and "inside" in CFG["shots"] else None)
+    if "--interior" in K.argv and not PEOPLE:   # mockup cutaway beside the model; after finish, so never joined, baked or exported
+        PEOPLE[:] = interior(14.0)
+
+
+def crew(spots):
+    """Reference crew figures (game/models/crew/<role>.glb) at the cutaway's spots: one hair style each, no props,
+    no far stand-ins."""
+    folder = os.path.join(K.REPO, "game", "models", "crew")
+    hair = ["HairCrop", "HairBun", "HairShort", "HairSwept", "HairCurly"]
+    for i, (role, loc, yaw) in enumerate(spots):
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(folder, f"{role}.glb"))
+        for o in set(bpy.data.objects) - before:
+            base = o.name.split(".")[0]
+            if base.endswith("_far") or base.startswith(("Beard", "Crate", "Scanner", "Tool", "SampleCase", "Icosphere", "HelmetLamp"))                     or (base.startswith("Hair") and base != hair[i % len(hair)]):
+                o.hide_render = o.hide_viewport = True
+            if o.parent is None:
+                o.location = loc
+                o.rotation_euler = (0, 0, math.radians(yaw))
 
 
 main()
