@@ -1,4 +1,4 @@
-"""Prefab Habitat (`prefab_habitat`), Dawn of Warp era. MOCKUP stage: --mark 0 (basic) and --mark 1 (Twin) exist.
+"""Prefab Habitat (`prefab_habitat`), Dawn of Warp era. MOCKUP stage: --mark 0 (basic), 1 (Twin) and 2 (Garden) exist.
 
 A pre-warp expedition's first home, as the RTS camera sees it from the front: one pressurised cylinder shipped down in a
 drop ship and set on jack legs over a landing mat; a boxy airlock porch with steps; portholes; an air handler with
@@ -7,6 +7,10 @@ Shuttle orange, like the era's drop ships.
 
 Mark 1 "Twin": a second module side by side behind the first, joined by a walk-through tunnel; the tank, mast, solar
 wings and power box move back behind it and the mat grows to match.
+
+Mark 2 "Garden": the Twin plus a raised glazed greenhouse wing east of the front module (grow beds, grow lights, a
+water recycler), joined by a short tube through the front module's east end hatch; its deck legs hide behind skirt
+armour; the air unit gets a dust filter. Six crew.
 
 Frame (building_kit.py): Blender +Z up, front toward -Y (= Godot +Z); 1 unit = 1 world unit. Footprint radius 7.
 
@@ -35,6 +39,10 @@ LEN = 6.6                    # module length (along X)
 CZ = MAT_Z + 0.75 + R        # module axis height
 MOD_Y = 0.6                  # module axis y
 TWIN = MARK >= 1
+GARDEN = MARK >= 2
+GX0, GX1, GY0, GY1 = 5.0, 8.4, -0.8, 3.6   # Mk II greenhouse footprint (deck), east of the front module
+GEXT = 3.6 if GARDEN else 0.0               # Mk II: the mat grows east by this much
+IN_X = 14.0 + GEXT                          # where the inside cutaway stands (mockup only)
 MY2 = MOD_Y + 4.2            # Mk I: the back module's axis (a 1.2 gap for the tunnel)
 BK = 4.4 if TWIN else 0.0    # Mk I: everything that stood behind module 1 moves back this far
 ROWS = (0.0, 2.6) if TWIN else (0.0,)   # solar rows (y offsets); Mk I doubles the wings
@@ -43,7 +51,7 @@ ROWS = (0.0, 2.6) if TWIN else (0.0,)   # solar rows (y offsets); Mk I doubles t
 ESCAPE = ((-1, 1),) if not TWIN else ((-1,), (1,))
 TRAY_Z = MAT_Z + 0.1                     # cable tray floor
 MY_BACK = MY2 if TWIN else MOD_Y   # the module the back utilities (water, power) feed
-PIECES = ["Mat", "Cradles", "Module", "Airlock", "Utilities", "Solar", "Mast"]
+PIECES = ["Mat", "Cradles", "Module", "Airlock", "Utilities", "Solar", "Mast"] + (["Greenhouse"] if GARDEN else [])
 
 
 def materials():
@@ -55,6 +63,18 @@ def materials():
     K.mat("foil", "Foil", (0.8, 0.62, 0.25), 0.9, 0.35, textured=True)
     K.mat("mat", "Mat", (0.33, 0.32, 0.3), 0.3, 0.7, textured=True)
     K.mat("water", "TankBlue", (0.16, 0.36, 0.7), 0.2, 0.45, textured=True)
+    K.mat("plant", "Plant", (0.16, 0.42, 0.1), 0.0, 0.75)
+    K.mat("soil", "Soil", (0.18, 0.12, 0.08), 0.0, 0.9)
+    m = bpy.data.materials.new("GreenGlass")   # see-through greenhouse glazing (not grimed)
+    m.use_nodes = True
+    g = m.node_tree.nodes["Principled BSDF"]
+    g.inputs["Base Color"].default_value = (0.86, 0.93, 0.96, 1.0)
+    g.inputs["Roughness"].default_value = 0.05
+    g.inputs["Alpha"].default_value = 0.22
+    m.use_backface_culling = False
+    m.surface_render_method = "BLENDED"   # smooth see-through in EEVEE (dithered looks grainy)
+    m["colour"] = (0.86, 0.93, 0.96)
+    MT["greenglass"] = m
 
 
 def ring_x(name, r, minor, x, mat, g, y=MOD_Y, z=CZ):
@@ -182,11 +202,11 @@ def hatch(p, g, yf, zc, mt):
 
 def mat_(g):
     back = BK + ROWS[-1]
-    bx("LandingMat", (11.0, 10.0 + back, MAT_Z), P(0, 0.3 + back / 2, MAT_Z / 2), MT["mat"], g, 0.03)   # y -4.7 .. 5.3 + back: solar legs and stairs fit
+    bx("LandingMat", (11.0 + GEXT, 10.0 + back, MAT_Z), P(GEXT / 2, 0.3 + back / 2, MAT_Z / 2), MT["mat"], g, 0.03)   # y -4.7 .. 5.3 + back: solar legs and stairs fit
     for k in range(int((9.6 + back) / 0.98) + 1):   # plank seams
-        bx(f"MatSeam{k}", (11.0, 0.03, 0.01), P(0, -4.3 + k * 0.98, MAT_Z + 0.004), MT["dark"], g).visible_shadow = False
+        bx(f"MatSeam{k}", (11.0 + GEXT, 0.03, 0.01), P(GEXT / 2, -4.3 + k * 0.98, MAT_Z + 0.004), MT["dark"], g).visible_shadow = False
     K.stripes("MatEdge", P(-2.2, -4.55), P(2.2, -4.55), 0.3, MAT_Z + 0.006, g)
-    for k, (x, y) in enumerate([(-6.2, -3.6), (6.2, 2.6), (-5.6, 4.6 + BK), (4.2, -5.6), (0.0, 5.6 + BK + ROWS[-1])]):
+    for k, (x, y) in enumerate([(-6.2, -3.6), (8.6, -2.6) if GARDEN else (6.2, 2.6), (-5.6, 4.6 + BK), (4.2, -5.6), (0.0, 5.6 + BK + ROWS[-1])]):
         K.point(f"AddOnSpot{k}", P(x, y, 0), g)
 
 
@@ -412,6 +432,10 @@ def utilities(g):
     uw = 2.0 if TWIN else 1.5   # Mk I: a bigger unit serving both modules
     bx("AirUnit", (uw, 1.1, 1.1), P(ax, ay, MAT_Z + 0.65), MT["panel"], g, 0.05)
     bx("AirGrille", (uw - 0.4, 0.04, 0.6), P(ax, ay - 0.56, MAT_Z + 0.7), MT["dark"], g)
+    if GARDEN:   # Mk II: a dust filter box over the intake grille, with a pleated face
+        bx("DustFilter", (uw - 0.3, 0.2, 0.8), P(ax, ay - 0.65, MAT_Z + 0.72), MT["panel"], g, 0.02)
+        for j in range(9):
+            bx(f"DustPleat{j}", (0.03, 0.03, 0.66), P(ax - (uw - 0.5) / 2 + j * (uw - 0.5) / 8, ay - 0.76, MAT_Z + 0.72), MT["dark"], g)
     for j, fx_ in enumerate((-0.45, 0.45) if TWIN else (0.0,)):
         zcyl(f"AirFan{j}", 0.36, MAT_Z + 1.2, MAT_Z + 1.3, MT["dark"], g, xy=(ax + fx_, ay), segs=14)
     bx("AirSkid", (uw + 0.2, 1.3, 0.1), P(ax, ay, MAT_Z + 0.05), MT["trim"], g)
@@ -490,6 +514,71 @@ def solar(g):
     for i, (bxx, back) in enumerate([(4.6, pby + 0.35)] + ([(3.5, 2.4 + BK + 0.35)] if TWIN else [])):
         bent_pipe(f"BoxFeed{i}", [P(bxx, ty[0], TRAY_Z + 0.03), P(bxx, ty[0], MAT_Z + 0.45), P(bxx, back - 0.02, MAT_Z + 0.45)], 0.022, MT["steel"], g,
                   bend=3, segs=6, flange=False, welds=False)
+
+
+def BEDS(xc):  # noqa: N802
+    """Mk II grow beds (x, y from, y to, plants a row): the west one starts past the tube door, the east one stops
+    short of the recycler."""
+    return ((xc - 0.95, MOD_Y + 1.0, GY1 - 0.3, 8), (xc + 0.95, GY0 + 0.3, GY1 - 0.9, 14))
+
+
+def door_wall(g, x, z0, mt, wall, p="", opened=0):
+    """Mk II: where the tube meets the greenhouse's west wall, an opaque panel just inside the glass carrying a hatch
+    (the airlock's kind) that faces into the greenhouse; `opened` swings it (degrees, inward)."""
+    bx(f"{p}GreenDoorWallPanel", (0.06, 2.0, 2.05), P(x + 0.03, MOD_Y, z0 + 1.025), wall, g)
+    e = empty(f"{p}GreenDoorWall", P(x + 0.06, MOD_Y, 0), g)
+    e.rotation_euler.z = math.radians(90)      # the hatch builder faces local -Y: turned to face +X, into the greenhouse
+    hatch(f"{p}Green", e, 0.0, z0 + 0.98, mt).rotation_euler.z = -math.radians(opened)
+
+
+def greenhouse(g):
+    """Mk II: a glazed vaulted greenhouse on a raised deck at module floor height east of the front module, joined
+    to its east end hatch by a short tube; skirt armour hides the deck legs; two grow beds, grow lights, a water
+    recycler inside."""
+    z0 = CZ - 1.05                                   # deck top = module floor
+    xc, yc, w, ln = (GX0 + GX1) / 2, (GY0 + GY1) / 2, GX1 - GX0, GY1 - GY0
+    bx("GreenDeck", (w, ln, 0.15), P(xc, yc, z0 - 0.075), MT["trim"], g, 0.02)
+    for i, x in enumerate((GX0 + 0.25, xc, GX1 - 0.25)):
+        for j, y in enumerate((GY0 + 0.25, yc, GY1 - 0.25)):
+            zcyl(f"GreenLeg{i}{j}", 0.07, MAT_Z, z0 - 0.15, MT["steel"], g, xy=(x, y), segs=8)
+    for k, (cx, cy, sx, sy) in enumerate(((xc, GY0 + 0.02, w, 0.04), (xc, GY1 - 0.02, w, 0.04), (GX0 + 0.02, yc, 0.04, ln - 0.08), (GX1 - 0.02, yc, 0.04, ln - 0.08))):
+        bx(f"GreenSkirt{k}", (sx, sy, z0 - 0.15 - MAT_Z), P(cx, cy, (MAT_Z + z0 - 0.15) / 2), MT["steel"], g, 0.01)
+    prof = [(-w / 2, 0.0), (-w / 2, 1.8), (-1.0, 2.6), (0.0, 2.9), (1.0, 2.6), (w / 2, 1.8), (w / 2, 0.0)]
+    bm = bmesh.new()
+    rows = [[bm.verts.new((xc + px, y, z0 + pz)) for px, pz in prof] for y in (GY0, GY1)]
+    for k in range(len(prof) - 1):
+        bm.faces.new((rows[0][k], rows[0][k + 1], rows[1][k + 1], rows[1][k]))
+    for row in rows:
+        bm.faces.new(row)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    K.mesh_object("GreenGlass", bm, MT["greenglass"], g).visible_shadow = False
+    for i in range(7):   # frame ribs
+        y = GY0 + 0.03 + (ln - 0.06) * i / 6
+        for k in range(len(prof) - 1):
+            beam(f"GreenRib{i}_{k}", P(xc + prof[k][0], y, z0 + prof[k][1]), P(xc + prof[k + 1][0], y, z0 + prof[k + 1][1]), 0.06, MT["hull"], g)
+    for k, (px, pz) in enumerate(prof[1:-1]):   # purlins
+        beam(f"GreenPurlin{k}", P(xc + px, GY0, z0 + pz), P(xc + px, GY1, z0 + pz), 0.05, MT["hull"], g)
+    for k, px in enumerate((-w / 2, w / 2)):     # sills
+        beam(f"GreenSill{k}", P(xc + px, GY0, z0 + 0.06), P(xc + px, GY1, z0 + 0.06), 0.1, MT["accent"], g)
+    beam("GreenRidgeVent", P(xc, GY0 + 0.5, z0 + 2.95), P(xc, GY1 - 0.5, z0 + 2.95), 0.12, MT["panel"], g)
+    # joining tube through the front module's east end hatch, into the greenhouse's west wall
+    # walk-through tube like the modules' tunnel (floor at deck height), ending at the greenhouse wall in a door
+    cylinder("GreenTube", 0.95, GX0 - 3.55, ((3.55 + GX0) / 2, MOD_Y, CZ - 0.15), MT["hull"], g, axis="X", segments=28)
+    ring_x("GreenTubeBand", 0.97, 0.05, 4.4, MT["accent"], g, y=MOD_Y, z=CZ - 0.15)
+    door_wall(g, GX0, z0, {"frame": MT["trim"], "leaf": MT["panel"], "metal": MT["steel"], "valve": MT["valve"], "window": MT["window"]},
+              MT["hull"])
+    # inside: two grow beds of plants, a grated walkway, grow lights, a water recycler
+    for b, (bx_, ya, yb, n) in enumerate(BEDS(xc)):
+        bx(f"GrowBed{b}", (0.7, yb - ya, 0.5), P(bx_, (ya + yb) / 2, z0 + 0.25), MT["dark"], g, 0.02)
+        bx(f"GrowSoil{b}", (0.62, yb - ya - 0.08, 0.02), P(bx_, (ya + yb) / 2, z0 + 0.5), MT["soil"], g)
+        for j in range(n):
+            for k, dx in enumerate((-0.16, 0.16)):
+                rr = 0.11 + 0.04 * ((j * 7 + k * 3 + b) % 4) / 3
+                sphere(f"Plant{b}{j}{k}", rr, (bx_ + dx, ya + 0.2 + j * (yb - ya - 0.4) / (n - 1), z0 + 0.5 + rr * 0.7), MT["plant"], g, 6)
+        bx(f"GrowLight{b}", (0.08, ln - 0.6, 0.04), P(bx_, yc, z0 + 2.15), MT["lamp"], g).visible_shadow = False
+    grating("GreenWalk", (0.9, ln - 0.3, 0.04), P(xc, yc, z0 + 0.02), MT["grate"], g, along="y", pitch=0.06, cross=0.25)
+    zcyl("Recycler", 0.32, z0, z0 + 1.3, MT["hull"], g, xy=(GX1 - 0.45, GY1 - 0.45), segs=14, bev=0.05)
+    K.band("RecyclerBand", 0.33, z0 + 0.5, z0 + 0.7, MT["water"], g, xy=(GX1 - 0.45, GY1 - 0.45), segs=14)
 
 
 def mast(g):
@@ -686,13 +775,39 @@ def interior(ox):
     bunks("B1", -3.15, -1.25, 1, MY2)
     bunks("B2", -3.15, -1.25, -1, MY2)
     washroom("B", 2.2, 3.15, -1, MY2, door_east=False)
-    lab("B", -0.9, 1.7, 1, MY2)
+    if GARDEN:   # six crew: a third bunk stack where the lab was (its work moves to the grow room)
+        bunks("B3", -0.95, 0.95, 1, MY2)
+    else:
+        lab("B", -0.9, 1.7, 1, MY2)
     lockers("B", 2.0, 3.15, 1, MY2)
-    return people + [("science", (ox - 2.4, MOD_Y + 0.2, zf), 0), ("colonist", (ox + 1.65, MOD_Y - 0.3, zf), 180),
-                     ("engineer", (ox + 0.4, MY2 + 0.25, zf), 0), ("science", (ox - 1.9, MY2 - 0.05, zf), 90)]
+    people += [("science", (ox - 2.4, MOD_Y + 0.2, zf), 0), ("colonist", (ox + 1.65, MOD_Y - 0.3, zf), 180),
+               ("engineer", (ox + 0.4, MY2 + 0.25, zf), 0), ("science", (ox - 1.9, MY2 - 0.05, zf), 90)]
+    if not GARDEN:
+        return people
+    # grow room: deck floor, low walls, tube floor from the front module's east bulkhead, beds, walkway, recycler
+    xc, yc, w, ln = (GX0 + GX1) / 2, (GY0 + GY1) / 2, GX1 - GX0, GY1 - GY0
+    K.mat("int_plant", "IntPlant", (0.18, 0.46, 0.12), 0.0, 0.75)
+    K.mat("int_soil", "IntSoil", (0.2, 0.14, 0.09), 0.0, 0.9)
+    bx("GrowFloor", (w, ln, 0.06), P(xc, yc, zf - 0.03), M["floor"], g)
+    bx("GrowTubeFloor", (GX0 - xe, 1.0, 0.06), P((xe + GX0) / 2, MOD_Y, zf - 0.03), M["floor"], g)
+    for k, (cx, cy, sx, sy) in enumerate(((xc, GY0 + 0.03, w, 0.06), (xc, GY1 - 0.03, w, 0.06), (GX1 - 0.03, yc, 0.06, ln))):
+        bx(f"GrowWall{k}", (sx, sy, 1.2), P(cx, cy, zf + 0.6), M["wall"], g)
+    for k, (y0_, y1_) in enumerate(((GY0, MOD_Y - 0.5), (MOD_Y + 0.5, GY1))):   # west wall with the tube doorway
+        bx(f"GrowWallW{k}", (0.06, y1_ - y0_, 1.2), P(GX0 + 0.03, (y0_ + y1_) / 2, zf + 0.6), M["wall"], g)
+    door_wall(g, GX0, zf, {"frame": M["metal"], "leaf": M["cab"], "metal": M["metal"], "valve": M["valve"], "window": M["screen"]}, M["wall"],
+              p="Int", opened=90)
+    for b, (bx_, ya, yb, n) in enumerate(BEDS(xc)):
+        bx(f"IntGrowBed{b}", (0.7, yb - ya, 0.5), P(bx_, (ya + yb) / 2, zf + 0.25), M["cab"], g, 0.02)
+        bx(f"IntGrowSoil{b}", (0.62, yb - ya - 0.08, 0.02), P(bx_, (ya + yb) / 2, zf + 0.5), MT["int_soil"], g)
+        for j in range(n):
+            for k, dx in enumerate((-0.16, 0.16)):
+                rr = 0.11 + 0.04 * ((j * 7 + k * 3 + b) % 4) / 3
+                sphere(f"IntPlant{b}{j}{k}", rr, (bx_ + dx, ya + 0.2 + j * (yb - ya - 0.4) / (n - 1), zf + 0.5 + rr * 0.7), MT["int_plant"], g, 6)
+    zcyl("IntRecycler", 0.32, zf, zf + 1.3, M["metal"], g, xy=(GX1 - 0.45, GY1 - 0.45), segs=14)
+    return people + [("colonist", (ox + xc, yc - 0.6, zf), 0), ("engineer", (ox + xc, yc + 1.0, zf), 180)]
 
 
-BUILDERS = [mat_, cradles, module, airlock, utilities, solar, mast]
+BUILDERS = [mat_, cradles, module, airlock, utilities, solar, mast] + ([greenhouse] if GARDEN else [])
 PIVOTS = {"Masts", "HatchDoor"} | {f"{p}Escape{w}{s}" for p, ends in zip(("", "B"), ESCAPE) for w in ("Panel", "Ladder") for s in ends}
 SEPARATE = {"Beacon"}
 EMPTIES = {"SparkPoint", "HabLight", "SignFront", "RoofSpot0", "RoofSpot1"} | {f"AddOnSpot{k}" for k in range(5)}
@@ -702,8 +817,8 @@ PEOPLE = []   # filled by --interior: where reference crew figures stand (the li
 
 
 def main():
-    if MARK not in (0, 1):
-        sys.exit("only --mark 0 (basic) and --mark 1 (Twin) are built so far")
+    if MARK not in (0, 1, 2):
+        sys.exit("only --mark 0 (basic), 1 (Twin) and 2 (Garden) are built so far")
     materials()
     root = K.assemble("prefab_habitat", PIECES, BUILDERS)
     night = [("NDoor", (1.0, 0.85, 0.6), 90, P(0, -3.4, 2.6)), ("NMast", (1.0, 0.95, 0.85), 200, P(-4.8, -3.5, 4.2))]
@@ -712,15 +827,15 @@ def main():
              "night": ((-8.0, -15.5, 8.0), (0.0, 0.2, 2.0), 32),
              "top": ((0, -0.01, 80), (0, 0, 0), "ortho", 17),
              "back": ((-11.0, 14.0, 8.0), (0.0, 0.5, 2.0), 32),
-             "inside": ((16.5, -7.5, 11.5), (14.0, 2.2 if TWIN else 0.0, 1.0), 30)}
+             "inside": ((IN_X + 4.5, -8.0, 13.0), (IN_X + 2.0, 2.0, 1.0), 30) if GARDEN else ((IN_X + 2.5, -7.5, 11.5), (IN_X, 2.2 if TWIN else 0.0, 1.0), 30)}
 
     def cutaway():   # preview-only: the inside beside the model, with crew figures for scale
-        PEOPLE[:] = interior(14.0)
+        PEOPLE[:] = interior(IN_X)
         crew(PEOPLE)
     K.finish(root, KEEP, SEPARATE, "HabitatGrime", MAT_Z, shots=shots, night_lights=night, signs=SIGNS, rover_at=(-8.5, -5.5, 160),
              extras=cutaway if CFG["preview"] and "inside" in CFG["shots"] else None)
     if "--interior" in K.argv and not PEOPLE:   # mockup cutaway beside the model; after finish, so never joined, baked or exported
-        PEOPLE[:] = interior(14.0)
+        PEOPLE[:] = interior(IN_X)
 
 
 def crew(spots):
