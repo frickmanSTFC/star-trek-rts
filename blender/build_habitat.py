@@ -1,4 +1,4 @@
-"""Prefab Habitat (`prefab_habitat`), Dawn of Warp era. MOCKUP stage: --mark 0 (basic), 1 (Twin), 2 (Garden), 3 (Stacked) and 4 (Hab block) exist.
+"""Prefab Habitat (`prefab_habitat`), Dawn of Warp era. MOCKUP stage: --mark 0 (basic), 1 (Twin), 2 (Garden), 3 (Stacked), 4 (Hab block) and 5 (Complex) exist.
 
 A pre-warp expedition's first home, as the RTS camera sees it from the front: one pressurised cylinder shipped down in a
 drop ship and set on jack legs over a landing mat; a boxy airlock porch with steps; portholes; an air handler with
@@ -19,6 +19,10 @@ shutters over every porthole; a second floodlight mast. Ten crew.
 Mark 4 "Hab block": the Stacked plus a commons dome (mess hall) west of the front module, joined by a walk-through
 tunnel, and a third wing (quarters + workshop) north of the dome; steel armour plates low on every module; a perimeter
 fence with sensor posts and a front gate. Sixteen crew.
+
+Mark 5 "Complex": the Hab block plus a fourth wing west of the dome, so the dome is a hub with three wings round it;
+the dome's roof becomes a glazed atrium with trees; an earth berm outside the fence, open at the gate; a blast-door
+housing over the airlock; a watch tower in the front west corner. Twenty-four crew.
 
 Frame (building_kit.py): Blender +Z up, front toward -Y (= Godot +Z); 1 unit = 1 world unit. Footprint radius 7.
 
@@ -54,19 +58,21 @@ CZ_U = UB + 0.13 + RS                        # Mk III: the upper module's axis h
 SHAFT_X = 2.69                               # Mk III: the shaft between the floors (between the last rib and the end ring)
 DRESS = "U" if STACKED else ""               # the module that carries the dressing points (the top one)
 HABBLOCK = MARK >= 4
+COMPLEX = MARK >= 5
+XD = -7.6 - 6.12                             # Mk V: the fourth wing's centre x (on the dome's axis, its east end in the dome)
 BOT_X = -3.6 if HABBLOCK else -4.9           # gas bottles (Mk IV: clear of the upper floor's ladder)
-WEST = 5.2 if HABBLOCK else 0.0              # Mk IV: the mat grows west by this much
+WEST = 13.1 if COMPLEX else 5.2 if HABBLOCK else 0.0   # Mk IV/V: the mat grows west by this much
 DX, DY, DR = -7.6, 0.6, 2.4                  # Mk IV: commons dome centre and drum radius (on the front module's axis)
 WX, WY = DX, 6.72                            # Mk IV: third wing's centre; it runs north-south, its east end in the dome
 GX0, GX1, GY0, GY1 = 5.0, 8.4, -0.8, 3.6   # Mk II greenhouse footprint (deck), east of the front module
 GEXT = 3.6 if GARDEN else 0.0               # Mk II: the mat grows east by this much
-IN_X = 14.0 + GEXT + (6.0 if MARK >= 4 else 0.0)   # where the inside cutaway stands (mockup only)
+IN_X = 14.0 + GEXT + (6.0 if MARK >= 4 else 0.0) + (8.0 if MARK >= 5 else 0.0)   # where the inside cutaway stands (mockup only)
 MY2 = MOD_Y + 4.2            # Mk I: the back module's axis (a 1.2 gap for the tunnel)
 BK = 4.4 if TWIN else 0.0    # Mk I: everything that stood behind module 1 moves back this far
 ROWS = (0.0, 2.6) if TWIN else (0.0,)   # solar rows (y offsets); Mk I doubles the wings
 # one-time emergency exits in the module end hatches: Mk 0 both ends; Mk I the front module's west end and the back
 # module's east end (the air ducts run under the front module's east end)
-ESCAPE = ((-1, 1),) if not TWIN else ((-1,), (1,)) if MARK < 4 else ((), (1,), (-1,))   # Mk IV: + the third wing ("C")
+ESCAPE = ((-1, 1),) if not TWIN else ((-1,), (1,)) if MARK < 4 else ((), (1,), (-1,)) + (((-1,),) if MARK >= 5 else ())   # Mk IV: + wing "C"; Mk V: + wing "D"
 TRAY_Z = MAT_Z + 0.1                     # cable tray floor
 MY_BACK = MY2 if TWIN else MOD_Y   # the module the back utilities (water, power) feed
 PIECES = ["Mat", "Cradles", "Module", "Airlock", "Utilities", "Solar", "Mast"] + (["Greenhouse"] if GARDEN else []) + (["Commons"] if MARK >= 4 else [])
@@ -259,6 +265,8 @@ def cradles(g):
         wg = empty("WingCradleFrame", P(WX, WY, 0), g)
         wg.rotation_euler.z = -math.pi / 2
         cradle_at(wg, "C", 0.0)
+    if COMPLEX:    # the fourth wing runs east-west, west of the dome
+        cradle_at(empty("WingDCradleFrame", P(XD, 0, 0), g), "D", DY)
 
 
 def cradle_at(g, p, my):
@@ -292,6 +300,8 @@ def module(g):
         wm = empty("WingFrame", P(WX, WY, 0), g)
         wm.rotation_euler.z = -math.pi / 2
         module_at(wm, 0.0, "C", -1, ESCAPE[2])
+    if COMPLEX:    # the fourth wing, portholes facing south (the front)
+        module_at(empty("WingDFrame", P(XD, 0, 0), g), DY, "D", -1, ESCAPE[3])
 
 
 def tunnel(g):
@@ -470,6 +480,11 @@ def airlock(g):
     bx("LockRoof", (w + 0.16, d + 0.1, 0.1), P(0, y, z0 + h + 0.05), MT["accent"], g, 0.02)
     bx("LockBand", (w + 0.03, d + 0.03, 0.22), P(0, y, z0 + 0.3), MT["owner"], g)
     hatch("", g, yf, z0 + 0.98, {"frame": MT["trim"], "leaf": MT["panel"], "metal": MT["steel"], "valve": MT["valve"], "window": MT["window"]})
+    if COMPLEX:   # Mk V: a blast door rolled up in a housing on the airlock roof; it drops down guide channels at the corners
+        bx("BlastHousing", (1.8, 0.42, 0.38), P(0, yf - 0.05, z0 + h + 0.1 + 0.19), MT["steel"], g, 0.03)
+        K.stripes("BlastStripes", P(-0.85, yf - 0.25), P(0.85, yf - 0.25), 0.14, z0 + h + 0.483, g)   # on its top
+        for k, x in enumerate((-0.8, 0.8)):
+            bx(f"BlastChannel{k}", (0.06, 0.06, h), P(x * 1.0125, yf - 0.03, z0 + h / 2), MT["steel"], g)   # x 0.78..0.84: clear of the keypad
     bx("DoorLamp", (0.7, 0.07, 0.07), P(0, yf - 0.05, z0 + 2.0), MT["lamp"], g).visible_shadow = False
     bx("DoorPad", (0.1, 0.03, 0.16), P(0.72, yf - 0.03, z0 + 1.05), MT["window"], g).visible_shadow = False
     K.marker("SignFront", P(0, yf - 0.04, z0 + h - 0.02), (math.radians(90), 0, 0), 1.5, 0.16, g)
@@ -682,9 +697,29 @@ def commons(g):
     zcyl("CommonsDeck", DR + 0.1, z0 - 0.15, z0, MT["trim"], g, xy=(DX, DY), segs=32)
     zcyl("CommonsSkirt", DR + 0.05, MAT_Z, z0 - 0.15, MT["steel"], g, xy=(DX, DY), segs=32)
     zcyl("CommonsDrum", DR, z0, z0 + 1.6, MT["hull"], g, xy=(DX, DY), segs=40)
-    dome = sphere("CommonsDome", DR, (DX, DY, z0 + 1.6), MT["hull"], g, 40)
+    if COMPLEX:   # Mk V: the dome's roof is a glazed atrium with trees in planters on the deck; drum and band open-topped
+        bm = bmesh.new()
+        bmesh.ops.create_uvsphere(bm, u_segments=40, v_segments=20, radius=DR)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < -1e-4], context="VERTS")
+        dome = K.mesh_object("CommonsDome", bm, MT["greenglass"], g, P(DX, DY, z0 + 1.6), smooth=True)
+        dome.visible_shadow = False
+        for k, (tx, ty) in enumerate(((-0.6, -0.9), (0.8, -0.4), (-0.3, 0.9))):
+            zcyl(f"AtriumPlanter{k}", 0.45, z0, z0 + 0.4, MT["panel"], g, xy=(DX + tx, DY + ty), segs=14)
+            zcyl(f"AtriumSoil{k}", 0.4, z0 + 0.4, z0 + 0.42, MT["soil"], g, xy=(DX + tx, DY + ty), segs=14)
+            zcyl(f"AtriumTrunk{k}", 0.07, z0 + 0.42, z0 + 1.5, MT["soil"], g, xy=(DX + tx, DY + ty), segs=8)
+            sphere(f"AtriumTree{k}", 0.55, (DX + tx, DY + ty, z0 + 1.9), MT["plant"], g, 12)
+    else:
+        dome = sphere("CommonsDome", DR, (DX, DY, z0 + 1.6), MT["hull"], g, 40)
     dome.scale = (1, 1, 0.85)
     zcyl("CommonsBand", DR + 0.04, z0 + 1.5, z0 + 1.66, MT["accent"], g, xy=(DX, DY), segs=40)
+    if COMPLEX:   # open-topped drum and band under the atrium glass
+        for nm in ("CommonsDrum", "CommonsBand"):
+            me = bpy.data.objects[nm].data
+            bm = bmesh.new()
+            bm.from_mesh(me)
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if abs(f.normal.z) > 0.9], context="FACES")
+            bm.to_mesh(me)
+            bm.free()
     for k in range(8):   # meridian ribs
         a = math.radians(22.5 + 45 * k)
         pts = [P(DX + (DR + 0.03) * math.cos(a) * math.cos(t), DY + (DR + 0.03) * math.sin(a) * math.cos(t), z0 + 1.6 + 0.85 * (DR + 0.03) * math.sin(t))
@@ -692,7 +727,7 @@ def commons(g):
         for j, (a_, b_) in enumerate(zip(pts, pts[1:])):
             beam(f"CommonsRib{k}{j}", a_, b_, 0.07, MT["panel"], g)
     zcyl("CommonsVent", 0.35, z0 + 1.6 + 0.85 * DR - 0.1, z0 + 1.6 + 0.85 * DR + 0.25, MT["steel"], g, xy=(DX, DY), segs=16)
-    for k, deg in enumerate((150, 190, 230, 270, 315)):   # portholes round the drum, clear of the tunnel (east) and wing (north)
+    for k, deg in enumerate((240, 270, 315) if COMPLEX else (150, 190, 230, 270, 315)):   # clear of the tunnel and wings
         a = math.radians(deg)
         for nm, rr, d, m in (("CommonsPortRim", 0.3, 0.1, MT["trim"]), ("CommonsPort", 0.22, 0.13, MT["window"])):
             o = cylinder(f"{nm}{k}", rr, d, (DX + DR * math.cos(a), DY + DR * math.sin(a), z0 + 1.05), m, g, axis="Y", segments=14)
@@ -703,6 +738,9 @@ def commons(g):
     ring_x("CommonsTubeBand", 0.97, 0.05, -4.45, MT["accent"], g, y=MOD_Y, z=CZ - 0.15)
     collar = torus("WingCollar", 1.56, 0.08, (WX, DY + DR + 0.2, CZ), MT["accent"], g, segs=40)
     collar.rotation_euler = (math.pi / 2, 0, 0)
+    if COMPLEX:
+        collar = torus("WingDCollar", 1.56, 0.08, (DX - DR - 0.2, DY, CZ), MT["accent"], g, segs=40)
+        collar.rotation_euler = (0, math.pi / 2, 0)
     # perimeter fence on the mat's edge, with a gate at the front stairs and sensor posts at the corners
     back = BK + ROWS[-1]
     fx0, fx1, fy0, fy1 = -5.5 - WEST + 0.25, 5.5 + GEXT - 0.25, -4.7 + 0.25, 5.3 + back - 0.25
@@ -721,10 +759,56 @@ def commons(g):
                 K.strut(f"FenceWire{k}_{j}", a_ + P(0, 0, h), b_ + P(0, 0, h), 0.006, MT["cable"], g, 4)
     for i, (x, y) in enumerate(((-2.6, fy0), (2.6, fy0))):   # gate posts
         zcyl(f"GatePost{i}", 0.07, MAT_Z, MAT_Z + 1.8, MT["hazard"], g, xy=(x, y), segs=8)
+    if COMPLEX:
+        berm(g, back)
+        watch_tower(g, -17.0, -3.2)
     for i, (x, y) in enumerate(corners):   # sensor posts
         zcyl(f"SensorPost{i}", 0.06, MAT_Z, MAT_Z + 2.6, MT["steel"], g, xy=(x, y), segs=8)
         bx(f"SensorHead{i}", (0.22, 0.22, 0.16), P(x, y, MAT_Z + 2.68), MT["trim"], g, 0.02)
         sphere(f"SensorLamp{i}", 0.05, (x, y, MAT_Z + 2.8), MT["beacon"], g, 8)
+
+
+def berm(g, back):
+    """Mk V: a sloped earth bank 1 m outside the mat's edge (2 m wide at the foot, 0.9 m high), open at the gate."""
+    K.mat("earth", "Earth", (0.36, 0.28, 0.19), 0.0, 0.95)
+    x0, x1, y0, y1 = -5.5 - WEST - 1.0, 5.5 + GEXT + 1.0, -4.7 - 1.0, 5.3 + back + 1.0
+    prof = [(-1.0, 0.0), (-0.3, 0.9), (0.3, 0.9), (1.0, 0.0)]
+    runs = [((-3.4, y0), (x0, y0)), ((x0, y0 - 1.0), (x0, y1 + 1.0)), ((x0 - 1.0, y1), (x1 + 1.0, y1)), ((x1, y1 + 1.0), (x1, y0 - 1.0)),
+            ((x1, y0), (3.4, y0))]
+    for k, ((ax_, ay_), (bx_, by_)) in enumerate(runs):
+        a_, b_ = P(ax_, ay_, 0), P(bx_, by_, 0)
+        u = (b_ - a_).normalized()
+        n = P(-u.y, u.x, 0)
+        bm = bmesh.new()
+        ends = [[bm.verts.new(q + n * o + P(0, 0, z)) for o, z in prof] for q in (a_, b_)]
+        for i in range(len(prof) - 1):
+            bm.faces.new((ends[0][i], ends[0][i + 1], ends[1][i + 1], ends[1][i]))
+        bm.faces.new(ends[0])
+        bm.faces.new(list(reversed(ends[1])))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        K.mesh_object(f"Berm{k}", bm, MT["earth"], g)
+
+
+def watch_tower(g, x, y):
+    """Mk V: a lattice watch tower: four legs tapering to a deck at 6 m, a cabin with a window band, a rail round the
+    deck open where the caged ladder (east face) comes up, a searchlight and a beacon."""
+    zd = MAT_Z + 6.0
+    for i, (sx, sy) in enumerate(((-1, -1), (1, -1), (1, 1), (-1, 1))):
+        beam(f"TowerLeg{i}", P(x + sx * 0.75, y + sy * 0.75, MAT_Z), P(x + sx * 0.55, y + sy * 0.55, zd), 0.1, MT["steel"], g)
+        bx(f"TowerFoot{i}", (0.32, 0.32, 0.04), P(x + sx * 0.75, y + sy * 0.75, MAT_Z + 0.02), MT["trim"], g)
+    for j, z in enumerate((MAT_Z + 1.5, MAT_Z + 3.0, MAT_Z + 4.5)):
+        w = 0.75 - 0.2 * (z - MAT_Z) / 6.0
+        for i, (a_, b_) in enumerate((((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1)))):
+            beam(f"TowerRing{j}{i}", P(x + a_[0] * w, y + a_[1] * w, z), P(x + b_[0] * w, y + b_[1] * w, z), 0.05, MT["steel"], g)
+    grating("TowerDeck", (2.2, 2.2, 0.08), P(x, y, zd - 0.04), MT["grate"], g, along="y", pitch=0.06, cross=0.25)
+    bx("TowerCabin", (1.5, 1.5, 0.9), P(x, y, zd + 0.45), MT["hull"], g, 0.03)
+    bx("TowerWindows", (1.52, 1.52, 0.5), P(x, y, zd + 1.15), MT["window"], g)
+    bx("TowerRoof", (1.8, 1.8, 0.1), P(x, y, zd + 1.45), MT["accent"], g, 0.02)
+    sphere("TowerBeacon", 0.08, (x, y, zd + 1.58), MT["beacon"], g, 8)
+    bx("TowerSearchlight", (0.3, 0.4, 0.3), P(x + 0.5, y - 0.5, zd + 1.68), MT["dark"], g, 0.02)
+    K.ladder("TowerLadder", P(x + 1.15, y, MAT_Z), zd, (1, 0), g)
+    e = 1.08
+    railing("TowerRail", [(x + e, y + 0.3), (x + e, y + e), (x - e, y + e), (x - e, y - e), (x + e, y - e), (x + e, y - 0.3)], zd, g, h=0.9, post=0.8)
 
 
 def mast(g):
@@ -982,7 +1066,7 @@ def interior(ox):
     # benches, a galley counter on the west wall; tunnel floors to the front module and the wing
     cylinder("IntCommonsFloor", DR, 0.06, (DX, DY, zf - 0.03), M["floor"], g, axis="Z", segments=40)
     bm = bmesh.new()
-    for k, (a0, a1) in enumerate(((25, 49), (131, 335))):
+    for k, (a0, a1) in enumerate(((25, 49), (131, 158), (202, 335)) if COMPLEX else ((25, 49), (131, 335))):
         steps = max(2, (a1 - a0) // 8)
         angs = [math.radians(a0 + (a1 - a0) * i / steps) for i in range(steps + 1)]
         rows_ = [[bm.verts.new((DX + rr * math.cos(t), DY + rr * math.sin(t), zf + h)) for t in angs] for rr, h in ((DR, 0), (DR, 1.2), (DR - 0.06, 1.2), (DR - 0.06, 0))]
@@ -995,7 +1079,10 @@ def interior(ox):
         bx(f"IntMessLeg{j}", (0.06, 0.6, 0.72), P(DX + dx_, DY, zf + 0.36), M["metal"], g)
     for j, dy_ in enumerate((-0.75, 0.75)):
         bx(f"IntMessBench{j}", (2.2, 0.32, 0.45), P(DX - 0.2, DY + dy_, zf + 0.225), M["cushion"], g, 0.02)
-    bx("IntCommonsGalley", (0.6, 2.0, 0.9), P(DX - DR + 0.55, DY, zf + 0.45), M["cab"], g, 0.02)
+    if COMPLEX:   # the west wall opens to the fourth wing: the galley moves to the south wall
+        bx("IntCommonsGalley", (2.0, 0.6, 0.9), P(DX, DY - DR + 0.55, zf + 0.45), M["cab"], g, 0.02)
+    else:
+        bx("IntCommonsGalley", (0.6, 2.0, 0.9), P(DX - DR + 0.55, DY, zf + 0.45), M["cab"], g, 0.02)
     bx("IntCommonsTubeFloor", (-xe - (DX + DR), 1.0, 0.06), P((DX + DR - xe) / 2, MOD_Y, zf - 0.03), M["floor"], g)
     bx("IntWingTubeFloor", (1.0, (WY - xe) - (DY + DR) + 0.1, 0.06), P(WX, ((WY - xe) + (DY + DR)) / 2, zf - 0.03), M["floor"], g)
     people += [("colonist", (ox + DX - 0.6, DY - 0.75, zf), 0), ("engineer", (ox + DX + 0.2, DY + 0.75, zf), 180)]
@@ -1012,11 +1099,23 @@ def interior(ox):
     lockers("C", 1.2, 3.15, 1, 0.0)
     g = g_main
     wing = lambda lx, ly: (ox + WX + ly, WY - lx, zf)   # noqa: E731  wing frame -> world
-    return people + [("science", wing(-2.2, 0.2), 90), ("engineer", wing(0.4, -0.3), -90)]
+    people += [("science", wing(-2.2, 0.2), 90), ("engineer", wing(0.4, -0.3), -90)]
+    if not COMPLEX:
+        return people
+    # Mk V fourth wing, west of the dome: bunks for eight, lockers
+    g = empty("IntWingDFrame", P(XD, 0, 0), g_main)
+    shell("D", DY, [], [], ESCAPE[3])
+    for j, (x0, x1, sd) in enumerate(((-3.15, -1.25, 1), (-3.15, -1.25, -1), (-0.95, 0.95, 1), (-0.95, 0.95, -1))):
+        bunks(f"D{j + 1}", x0, x1, sd, DY)
+    lockers("D", 1.4, 3.15, 1, DY)
+    g = g_main
+    bx("IntWingDTubeFloor", ((DX - DR + 0.1) - (XD + xe), 1.0, 0.06), P(((DX - DR + 0.1) + (XD + xe)) / 2, DY, zf - 0.03), M["floor"], g)
+    return people + [("colonist", (ox + XD - 2.2, DY + 0.1, zf), 0), ("science", (ox + XD + 0.1, DY - 0.2, zf), 180),
+                     ("engineer", (ox + XD + 2.2, DY - 0.4, zf), 90)]
 
 
 BUILDERS = [mat_, cradles, module, airlock, utilities, solar, mast] + ([greenhouse] if GARDEN else []) + ([commons] if HABBLOCK else [])
-PIVOTS = {"Masts", "HatchDoor"} | {f"{p}Escape{w}{s}" for p, ends in zip(("", "B", "C"), ESCAPE) for w in ("Panel", "Ladder") for s in ends}
+PIVOTS = {"Masts", "HatchDoor"} | {f"{p}Escape{w}{s}" for p, ends in zip(("", "B", "C", "D"), ESCAPE) for w in ("Panel", "Ladder") for s in ends}
 SEPARATE = {"Beacon"}
 EMPTIES = {"SparkPoint", "HabLight", "SignFront", "RoofSpot0", "RoofSpot1"} | {f"AddOnSpot{k}" for k in range(5)}
 KEEP = PIVOTS | SEPARATE | EMPTIES | {f"Build{k}" for k in range(len(PIECES))}
@@ -1025,22 +1124,22 @@ PEOPLE = []   # filled by --interior: where reference crew figures stand (the li
 
 
 def main():
-    if MARK not in (0, 1, 2, 3, 4):
-        sys.exit("only --mark 0 (basic), 1 (Twin), 2 (Garden), 3 (Stacked) and 4 (Hab block) are built so far")
+    if MARK not in (0, 1, 2, 3, 4, 5):
+        sys.exit("only --mark 0 (basic) to 5 (Complex) are built so far")
     materials()
     root = K.assemble("prefab_habitat", PIECES, BUILDERS)
     night = [("NDoor", (1.0, 0.85, 0.6), 90, P(0, -3.4, 2.6)), ("NMast", (1.0, 0.95, 0.85), 200, P(-4.8, -3.5, 4.2))]
-    shots = {"hero": ((9.5, -21.0, 12.0), (-1.0, 2.5, 2.0), 28) if HABBLOCK else ((12.5, -15.5, 8.5), (0.0, 0.2, 2.0), 32),
+    shots = {"hero": ((6.0, -27.0, 16.0), (-4.5, 3.0, 2.0), 24) if COMPLEX else ((9.5, -21.0, 12.0), (-1.0, 2.5, 2.0), 28) if HABBLOCK else ((12.5, -15.5, 8.5), (0.0, 0.2, 2.0), 32),
              "close": ((4.5, -9.0, 3.4), (0.3, -0.8, 1.9), 26),
              "night": ((-8.0, -15.5, 8.0), (0.0, 0.2, 2.0), 32),
              "top": ((0, -0.01, 80), (0, 0, 0), "ortho", 17),
              "back": ((-11.0, 14.0, 8.0), (0.0, 0.5, 2.0), 32),
-             "inside": ((IN_X + 1.0, -17.0, 24.0), (IN_X - 1.0, 2.5, 1.0), 24) if HABBLOCK else ((IN_X + 5.0, -13.5, 15.0), (IN_X + 2.0, -0.6, 1.0), 26) if STACKED else ((IN_X + 4.5, -8.0, 13.0), (IN_X + 2.0, 2.0, 1.0), 30) if GARDEN else ((IN_X + 2.5, -7.5, 11.5), (IN_X, 2.2 if TWIN else 0.0, 1.0), 30)}
+             "inside": ((IN_X - 2.0, -22.0, 30.0), (IN_X - 4.0, 2.5, 1.0), 22) if COMPLEX else ((IN_X + 1.0, -17.0, 24.0), (IN_X - 1.0, 2.5, 1.0), 24) if HABBLOCK else ((IN_X + 5.0, -13.5, 15.0), (IN_X + 2.0, -0.6, 1.0), 26) if STACKED else ((IN_X + 4.5, -8.0, 13.0), (IN_X + 2.0, 2.0, 1.0), 30) if GARDEN else ((IN_X + 2.5, -7.5, 11.5), (IN_X, 2.2 if TWIN else 0.0, 1.0), 30)}
 
     def cutaway():   # preview-only: the inside beside the model, with crew figures for scale
         PEOPLE[:] = interior(IN_X)
         crew(PEOPLE)
-    K.finish(root, KEEP, SEPARATE, "HabitatGrime", MAT_Z, shots=shots, night_lights=night, signs=SIGNS, rover_at=(-8.5, -5.5, 160),
+    K.finish(root, KEEP, SEPARATE, "HabitatGrime", MAT_Z, shots=shots, night_lights=night, signs=SIGNS, rover_at=(-8.5, -8.6 if COMPLEX else -5.5, 160),
              extras=cutaway if CFG["preview"] and "inside" in CFG["shots"] else None)
     if "--interior" in K.argv and not PEOPLE:   # mockup cutaway beside the model; after finish, so never joined, baked or exported
         PEOPLE[:] = interior(IN_X)
