@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Colony map vector display</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#000}
+a{color:#8dffb5}a:hover{color:#d8ffe6}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; background: #000; color: #5cf08a; font-family: 'Share Tech Mono', monospace; font-size: 14px; letter-spacing: 0.04em; text-shadow: 0 0 3px #5cf08a, 0 0 9px rgba(92, 240, 138, 0.45); display: flex; flex-direction: column">
+  <div style="height: 34px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-bottom: 1px solid #2c8a4b; box-shadow: 0 1px 6px rgba(92, 240, 138, 0.35)">
+    <span style="color: #b6ffcc">COLONY MAP · BASE 1 · TARSIS</span>
+    <span>DAY 003 14:20:07</span>
+    <span>AOS · 14 ASSETS · 1 CAUTION</span>
+  </div>
+  <div style="flex-grow: 1; min-height: 0; display: flex; gap: 12px; padding: 10px 12px">
+    <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; gap: 8px; align-items: center" role="group" aria-label="Show">
+        <span style="margin-right: 4px; color: #2c8a4b">SHOW</span>
+        <sc-for list="{{ filters }}" as="f" hint-placeholder-count="5"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+      </div>
+      <div style="position: relative; width: 880px; height: 522px; border: 1px solid #2c8a4b; box-shadow: 0 0 8px rgba(92, 240, 138, 0.3), inset 0 0 8px rgba(92, 240, 138, 0.15); overflow: hidden">
+        <div style="position: absolute; left: 10px; top: 6px; width: 870px; height: 512px">
+          <sc-for list="{{ hexes }}" as="h" hint-placeholder-count="200">
+            <div style="{{ h.outer }}"><div style="{{ h.inner }}">{{ h.glyph }}</div></div>
+          </sc-for>
+          <div style="{{ ring }}" aria-hidden="true"></div>
+          <span style="{{ ringTag }}">COMMS 5 HEX</span>
+          <sc-for list="{{ lines }}" as="l" hint-placeholder-count="3"><div style="{{ l }}" aria-hidden="true"></div></sc-for>
+          <sc-for list="{{ marks }}" as="m" hint-placeholder-count="16">
+            <button onClick="{{ m.pick }}" aria-label="{{ m.aria }}" style="{{ m.style }}">{{ m.label }}</button>
+          </sc-for>
+          <sc-for list="{{ brackets }}" as="b" hint-placeholder-count="4"><div style="{{ b }}" aria-hidden="true"></div></sc-for>
+          <sc-for list="{{ tags }}" as="t" hint-placeholder-count="4"><span style="{{ t.style }}">{{ t.text }}</span></sc-for>
+        </div>
+        <div style="position: absolute; right: 8px; bottom: 6px; border: 1px solid #2c8a4b; padding: 4px 8px; line-height: 1.5; font-size: 12px; color: #3fb868; background: #000">
+          ∧ HILLS  ↑ FOREST  ∼ WATER  /\ PEAK  · UNSURVEYED<br>○ HUB  ▭ HABITAT  □ BUILDING  △ VEHICLE  ⬡⬡ FIELD
+        </div>
+      </div>
+    </div>
+    <div style="width: 352px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; min-height: 0">
+      <div style="color: #2c8a4b">─── ASSETS ─────────────────────────</div>
+      <div style="display: flex; flex-direction: column; max-height: 270px; overflow: hidden">
+        <sc-for list="{{ list }}" as="a" hint-placeholder-count="12">
+          <button onClick="{{ a.pick }}" style="{{ a.style }}"><span>{{ a.name }}</span><span>{{ a.state }}</span></button>
+        </sc-for>
+      </div>
+      <div style="color: #2c8a4b">─── {{ sel.title }} ───</div>
+      <div style="flex-grow: 1; min-height: 0; position: relative; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; line-height: 1.5">
+        <div style="position: absolute; left: 0; top: 0; width: 18px; height: 18px; border-left: 1.5px solid #8dffb5; border-top: 1.5px solid #8dffb5" aria-hidden="true"></div>
+        <div style="position: absolute; right: 0; top: 0; width: 18px; height: 18px; border-right: 1.5px solid #8dffb5; border-top: 1.5px solid #8dffb5" aria-hidden="true"></div>
+        <div style="position: absolute; left: 0; bottom: 0; width: 18px; height: 18px; border-left: 1.5px solid #8dffb5; border-bottom: 1.5px solid #8dffb5" aria-hidden="true"></div>
+        <div style="position: absolute; right: 0; bottom: 0; width: 18px; height: 18px; border-right: 1.5px solid #8dffb5; border-bottom: 1.5px solid #8dffb5" aria-hidden="true"></div>
+        <span style="{{ sel.stateStyle }}">{{ sel.kind }} · {{ sel.state }}</span>
+        <sc-for list="{{ sel.lines }}" as="l" hint-placeholder-count="5"><span>{{ l }}</span></sc-for>
+        <div style="margin-top: auto; display: flex; gap: 8px">
+          <button style="flex: 1 1 0; min-height: 34px; background: transparent; color: #b6ffcc; border: 1.5px solid #8dffb5; box-shadow: 0 0 6px rgba(141, 255, 181, 0.5); font-family: inherit; font-size: 13px">&lt;ENTER&gt; {{ sel.open }}</button>
+          <button style="min-height: 34px; padding: 0 10px; background: transparent; color: #5cf08a; border: 1px solid #2c8a4b; font-family: inherit; font-size: 13px">&lt;G&gt; GO TO</button>
+          <button style="min-height: 34px; padding: 0 10px; background: transparent; color: #5cf08a; border: 1px solid #2c8a4b; font-family: inherit; font-size: 13px">&lt;V&gt; CALL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="height: 30px; flex-shrink: 0; display: flex; align-items: center; gap: 18px; padding: 0 14px; border-top: 1px solid #2c8a4b; color: #3fb868">
+    <span>&lt;F1&gt; HELP</span><span>&lt;F2&gt; MAP</span><span>&lt;F3&gt; MONITOR</span><span>&lt;F4&gt; COMMS</span><span>&lt;TAB&gt; NEXT ASSET</span><span>&lt;ENTER&gt; OPEN</span><span>&lt;G&gt; GO TO</span>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 'hab3', filter: 'all' };
+  }
+  renderVals() {
+    const W = 45, H = 52, VS = 39, COLS = 19, ROWS = 13;
+    const BR = '#8dffb5', MID = '#5cf08a', DIM = '#1c6b36';
+    const GLOW = 'filter: drop-shadow(0 0 3px rgba(92, 240, 138, 0.7))';
+    const HUB = [9, 6];
+    const px = (c, r) => [c * W + (r % 2 ? W / 2 : 0), r * VS];
+    const ctr = (c, r) => { const [x, y] = px(c, r); return [x + W / 2, y + H / 2]; };
+    const cube = (c, r) => { const x = c - (r - (r & 1)) / 2; return [x, r, -x - r]; };
+    const dist = (a, b) => { const p = cube(a[0], a[1]), q = cube(b[0], b[1]); return Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]), Math.abs(p[2] - q[2])); };
+    const noise = (c, r) => { const v = Math.sin(c * 12.9898 + r * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const FIELDS = { du: [[5, 3], [6, 3], [5, 4], [6, 4], [7, 4]], tr: [[13, 3], [14, 3], [13, 4]], de: [[3, 8], [3, 9], [4, 9]] };
+    const fieldOf = (c, r) => Object.keys(FIELDS).find((k) => FIELDS[k].some(([a, b]) => a === c && b === r));
+    const terrain = (c, r) => {
+      if (c + r * 0.55 < 6.2 && r > 5) return '∼ ∼';
+      if (c > 14 && r < 3) return '/\\';
+      if ((c > 11 && r < 6) || noise(c, r) > 0.86) return '∧∧';
+      if (noise(c, r) < 0.16) return '↑↑';
+      return '';
+    };
+    const F = this.state.filter;
+    const clip = 'clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)';
+    const hexes = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const [x, y] = px(c, r);
+        const fog = dist([c, r], HUB) > 8;
+        const fld = !fog && fieldOf(c, r);
+        const showF = fld && (F === 'all' || F === 'deposits');
+        const line = fog ? '#000' : showF ? BR : DIM;
+        hexes.push({
+          glyph: fog ? '·' : showF ? fld.toUpperCase() : terrain(c, r),
+          outer: 'position: absolute; left: ' + x + 'px; top: ' + y + 'px; width: ' + W + 'px; height: ' + H + 'px; background: ' + line + '; ' + clip + (showF ? '; ' + GLOW : ''),
+          inner: 'position: absolute; inset: ' + (showF ? '1.6px' : '1px') + '; display: flex; align-items: center; justify-content: center; background: #000; font-size: ' + (showF ? '13px' : '11px') + '; color: ' + (fog ? '#145229' : showF ? BR : '#2c8a4b') + '; ' + clip
+        });
+      }
+    }
+    const A = [
+      { id: 'hub', kind: 'BUILDING', shape: 'hub', label: 'C', name: 'COLONY HUB', at: [9, 6], cat: 'buildings', state: 'OK', open: 'MONITOR', lines: ['LEVEL 1 · VAULT 1180/1500', 'POWER 36 KW SUPPLY · 29 USED', 'CREW 12 · WORKSHOP 1 MECH KIT', 'DEPOT FOR ROUTE A'] },
+      { id: 'hab1', kind: 'HABITAT', shape: 'hab', label: 'H1', name: 'HAB-01 MK0', at: [8, 5], cat: 'habitats', state: 'OK', open: 'MONITOR', lines: ['2 CREW · LASTS 2.0 D (FILTERS)', 'H2O 64/80 · FOOD 30/40', 'NEXT RUN 1:20'] },
+      { id: 'hab2', kind: 'HABITAT', shape: 'hab', label: 'H2', name: 'HAB-02 MK1', at: [10, 4], cat: 'habitats', state: 'OK', open: 'MONITOR', lines: ['4 CREW · LASTS 1.9 D (FILTERS)', 'H2O 150/160 · FOOD 70/80', 'NEXT RUN 2:05'] },
+      { id: 'hab3', kind: 'HABITAT', shape: 'hab', label: 'H3', name: 'HAB-03 MK2', at: [14, 9], cat: 'habitats', state: 'CAUTION', open: 'MONITOR', lines: ['6 CREW · LASTS 0.8 D (CO2 FILT)', 'PPCO2 2.80 TORR RISING', 'H2O 120/180 · FOOD 40/90 · FILT 1.2/5', 'TALUS17 ETA 03:10 · 9 HEX OUT'] },
+      { id: 'stor', kind: 'BUILDING', shape: 'bld', label: 'S', name: 'STORAGE 01', at: [8, 7], cat: 'buildings', state: 'OK', open: 'MONITOR', lines: ['640/1000 USED', 'DUR 220 · TRI 90 · H2O 180 · FOOD 150', 'FILTERS 12'] },
+      { id: 'ref', kind: 'BUILDING', shape: 'bld', label: 'R', name: 'ORE REFINERY', at: [10, 7], cat: 'buildings', state: 'OK', open: 'MONITOR', lines: ['WORKING · 25 CYCLES/MIN', 'ORE IN 50/MIN · METAL OUT 25/MIN', 'CONDITION 86 %'] },
+      { id: 'reac', kind: 'BUILDING', shape: 'bld', label: 'P', name: 'FUSION REACTOR', at: [9, 8], cat: 'buildings', state: 'OK', open: 'MONITOR', lines: ['SUPPLY 40 KW · LOAD 31', 'DEUTERIUM 220 · 4 H LEFT', 'CONDITION 92 %'] },
+      { id: 'lab', kind: 'BUILDING', shape: 'bld', label: 'L', name: 'RESEARCH LAB', at: [7, 6], cat: 'buildings', state: 'OK', open: 'MONITOR', lines: ['HYDROPONICS 62 %', 'NEXT: WATER RECYCLING II'] },
+      { id: 'bay', kind: 'BUILDING', shape: 'bld', label: 'V', name: 'VEHICLE BAY', at: [11, 6], cat: 'buildings', state: 'IDLE', open: 'MONITOR', lines: ['QUEUE EMPTY', 'ROVER KIT SHORT FOR REPAIRS'] },
+      { id: 'mine', kind: 'BUILDING', shape: 'bld', label: 'M', name: 'MINE M-1', at: [6, 4], cat: 'buildings', state: 'OK', open: 'MONITOR', lines: ['DURANIUM ORE 80/MIN', 'ON FIELD DU-1 · HEX 2140 LEFT'] },
+      { id: 'du', kind: 'DEPOSIT', name: 'FIELD DU-1', at: [5, 3], cat: 'deposits', state: '5 HEX', open: 'SHOW FIELD', lines: ['DURANIUM ORE · 11,400 LEFT', '5 HEX · 1900-2800 EACH', 'MINE M-1 ON IT · 80/MIN', 'EMPTY IN ~2.4 H AT THIS RATE'] },
+      { id: 'tr', kind: 'DEPOSIT', name: 'FIELD TR-1', at: [14, 3], cat: 'deposits', state: '3 HEX', open: 'SHOW FIELD', lines: ['TRITANIUM ORE · 5,100 LEFT', '3 HEX ON HILLS', 'CRAWLER DRAVAN09 DIGGING 60/MIN'] },
+      { id: 'de', kind: 'DEPOSIT', name: 'FIELD DE-1', at: [3, 9], cat: 'deposits', state: '3 HEX', open: 'SHOW FIELD', lines: ['DEUTERIUM · 1,300 LEFT', '3 HEX ON THE COAST', 'NOT MINED · REACTOR FUEL'] },
+      { id: 'talus', kind: 'VEHICLE', shape: 'veh', label: '', name: 'HAULER TALUS17', at: [12, 8], cat: 'vehicles', state: 'ROUTE A', open: 'MONITOR', lines: ['TO HAB-03 · ETA 03:10', 'CARGO 60 H2O · 40 FOOD · 6 FILT', 'INTEGRITY 92 % · TYRES OK'] },
+      { id: 'dravan', kind: 'VEHICLE', shape: 'veh', label: '', name: 'CRAWLER DRAVAN09', at: [13, 4], cat: 'vehicles', state: 'DIGGING', open: 'MONITOR', lines: ['ON FIELD TR-1 · 60/MIN', 'HOPPER 14/20 · POD TO STORAGE'] },
+      { id: 'kalty', kind: 'VEHICLE', shape: 'veh', label: '', name: 'ROVER KALTY 44', at: [4, 2], cat: 'vehicles', state: 'SURVEY', open: 'MONITOR', lines: ['SURVEYING NW EDGE', 'INTEGRITY 64 % · 1 SPARE TYRE'] }
+    ];
+    const pickOf = (id) => () => this.setState({ sel: id });
+    const visible = (a) => F === 'all' || a.cat === F;
+    const sel = A.find((a) => a.id === this.state.sel) || A[3];
+    const SIZE = { hub: [28, 28], hab: [34, 20], bld: [22, 22], veh: [22, 20] };
+    const marks = A.filter((a) => a.shape && visible(a)).map((a) => {
+      const [cx, cy] = ctr(a.at[0], a.at[1]);
+      const [w, h] = SIZE[a.shape];
+      const warn = a.state === 'CAUTION';
+      const col = warn || a.id === sel.id ? BR : MID;
+      const shape = a.shape === 'hub' ? 'border-radius: 50%; border: 1.6px solid ' + col
+        : a.shape === 'hab' ? 'border-radius: 10px; border: 1.6px solid ' + col
+        : a.shape === 'veh' ? 'border: none; background: ' + col + '; clip-path: polygon(50% 0, 100% 100%, 0 100%)'
+        : 'border: 1.4px solid ' + col;
+      return {
+        label: a.label, aria: a.name, pick: pickOf(a.id),
+        style: 'position: absolute; left: ' + (cx - w / 2) + 'px; top: ' + (cy - h / 2) + 'px; width: ' + w + 'px; height: ' + h + 'px; padding: 0; background: transparent; color: ' + col + '; font-family: inherit; font-size: 11px; line-height: 1; cursor: pointer; ' + shape + '; box-shadow: 0 0 ' + (warn ? '10' : '5') + 'px rgba(92, 240, 138, ' + (warn ? '0.9' : '0.5') + ')'
+      };
+    });
+    const [sx, sy] = ctr(sel.at[0], sel.at[1]);
+    const bk = (dx, dy, bl, bt) => 'position: absolute; left: ' + (sx + dx) + 'px; top: ' + (sy + dy) + 'px; width: 9px; height: 9px; border-' + bl + ': 1.6px solid ' + BR + '; border-' + bt + ': 1.6px solid ' + BR + '; ' + GLOW;
+    const brackets = [bk(-24, -24, 'left', 'top'), bk(15, -24, 'right', 'top'), bk(-24, 15, 'left', 'bottom'), bk(15, 15, 'right', 'bottom')];
+    const seg = (a, b, dashed, bright) => {
+      const [x1, y1] = ctr(a[0], a[1]), [x2, y2] = ctr(b[0], b[1]);
+      const len = Math.hypot(x2 - x1, y2 - y1), ang = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+      const col = bright ? BR : DIM;
+      return 'position: absolute; left: ' + x1 + 'px; top: ' + y1 + 'px; width: ' + len + 'px; height: 1.5px; transform-origin: 0 50%; transform: rotate(' + ang + 'deg); background: ' +
+        (dashed ? 'repeating-linear-gradient(to right, ' + col + ' 0 7px, transparent 7px 12px)' : col) + (bright ? '; ' + GLOW : '');
+    };
+    const showV = F === 'all' || F === 'vehicles';
+    const lines = showV ? [seg([9, 6], [12, 8], false, false), seg([12, 8], [14, 9], true, true)] : [];
+    const [hx, hy] = ctr(HUB[0], HUB[1]);
+    const R = 5 * W;
+    const tags = A.filter((a) => (a.cat === 'vehicles' || a.id === 'hab3') && visible(a)).map((a) => {
+      const [cx, cy] = ctr(a.at[0], a.at[1]);
+      return { text: a.name.split(' ').slice(-1)[0], style: 'position: absolute; left: ' + (cx + 20) + 'px; top: ' + (cy - 9) + 'px; font-size: 12px; color: ' + BR + '; background: #000; padding: 0 2px; white-space: nowrap' };
+    });
+    const FL = [['all', 'ALL'], ['habitats', 'HABITATS'], ['buildings', 'BUILDINGS'], ['vehicles', 'VEHICLES'], ['deposits', 'DEPOSITS']];
+    return {
+      hexes, marks, brackets, lines, tags,
+      ring: 'position: absolute; left: ' + (hx - R) + 'px; top: ' + (hy - R) + 'px; width: ' + (2 * R) + 'px; height: ' + (2 * R) + 'px; border-radius: 50%; border: 1px dashed #2c8a4b; pointer-events: none',
+      ringTag: 'position: absolute; left: ' + (hx + R * 0.71 + 6) + 'px; top: ' + (hy - R * 0.71 - 8) + 'px; font-size: 11px; color: #3fb868; background: #000; padding: 0 2px',
+      filters: FL.map(([k, label]) => ({ label, pick: () => this.setState({ filter: k }), style: 'min-height: 30px; padding: 0 10px; background: transparent; font-family: inherit; font-size: 13px; cursor: pointer; ' + (k === F ? 'color: #b6ffcc; border: 1.5px solid ' + BR + '; box-shadow: 0 0 6px rgba(141, 255, 181, 0.6)' : 'color: #3fb868; border: 1px solid #1c6b36') })),
+      list: A.filter(visible).slice(0, 12).map((a) => {
+        const on = a.id === sel.id, warn = a.state === 'CAUTION';
+        return {
+          name: (on ? '> ' : '  ') + a.name, state: warn ? '!' + a.state + '!' : a.state, pick: pickOf(a.id),
+          style: 'display: flex; justify-content: space-between; gap: 8px; min-height: 22px; padding: 0 6px; text-align: left; white-space: pre; background: transparent; border: none; font-family: inherit; font-size: 13px; cursor: pointer; color: ' + (on || warn ? '#b6ffcc' : '#3fb868')
+        };
+      }),
+      sel: { title: sel.name, kind: sel.kind, state: sel.state, lines: sel.lines, open: sel.open, stateStyle: 'color: ' + (sel.state === 'CAUTION' ? '#d8ffe6; text-shadow: 0 0 4px #8dffb5, 0 0 14px #8dffb5' : '#b6ffcc') }
+    };
+  }
+}
+</script>
+</body>
+</html>
