@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Colony map green screen</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=VT323&amp;family=IBM+Plex+Mono:wght@400;600&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#010603}
+a{color:#7dff9e}a:hover{color:#c6ffd4}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; position: relative; overflow: hidden; box-sizing: border-box; background: #020c05; color: #3dff72; font-family: 'IBM Plex Mono', monospace; font-size: 13px; text-shadow: 0 0 5px rgba(61, 255, 114, 0.45); display: flex; flex-direction: column">
+  <div style="height: 30px; flex-shrink: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 12px; border-bottom: 1px solid #1d7a3a">
+    <span><b>COLONY MAP</b> · BASE 1 · TARSIS</span>
+    <span>DAY 003 14:20:07</span>
+    <span>AOS · 14 ASSETS · 1 CAUTION</span>
+  </div>
+  <div style="flex-grow: 1; min-height: 0; display: flex; gap: 10px; padding: 10px">
+    <div style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+      <div style="display: flex; gap: 6px; align-items: center" role="group" aria-label="Show">
+        <span style="font-family: VT323, monospace; font-size: 20px; margin-right: 6px">┌ SHOW</span>
+        <sc-for list="{{ filters }}" as="f" hint-placeholder-count="5"><button onClick="{{ f.pick }}" style="{{ f.style }}">{{ f.label }}</button></sc-for>
+      </div>
+      <div style="position: relative; width: 880px; height: 520px; border: 1px solid #1d7a3a; overflow: hidden; background: #010703">
+        <div style="position: absolute; left: 10px; top: 8px; width: 870px; height: 510px">
+          <sc-for list="{{ hexes }}" as="h" hint-placeholder-count="200">
+            <div style="{{ h.outer }}"><div style="{{ h.inner }}">{{ h.glyph }}</div></div>
+          </sc-for>
+          <sc-for list="{{ marks }}" as="m" hint-placeholder-count="20">
+            <button onClick="{{ m.pick }}" aria-label="{{ m.aria }}" style="{{ m.style }}">{{ m.label }}</button>
+          </sc-for>
+          <sc-for list="{{ tags }}" as="t" hint-placeholder-count="4">
+            <span style="{{ t.style }}">{{ t.text }}</span>
+          </sc-for>
+        </div>
+        <div style="position: absolute; right: 8px; bottom: 6px; background: rgba(2, 12, 5, 0.85); border: 1px solid #1d7a3a; padding: 4px 8px; line-height: 1.45; font-size: 12px; color: #1fbf52">
+          ^ HILLS  ♣ FOREST  ≈ WATER  ▲ MOUNTAIN  ░ UNSURVEYED<br>[C] HUB [H] HABITAT [R][S][P][L][V][M] BUILDINGS  ► VEHICLE
+        </div>
+      </div>
+    </div>
+    <div style="width: 360px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px; min-height: 0">
+      <div style="font-family: VT323, monospace; font-size: 20px">┌ ASSETS</div>
+      <div style="border: 1px solid #1d7a3a; display: flex; flex-direction: column; max-height: 262px; overflow: hidden">
+        <sc-for list="{{ list }}" as="a" hint-placeholder-count="12">
+          <button onClick="{{ a.pick }}" style="{{ a.style }}"><span>{{ a.name }}</span><span>{{ a.state }}</span></button>
+        </sc-for>
+      </div>
+      <div style="font-family: VT323, monospace; font-size: 20px">┌ {{ sel.title }}</div>
+      <div style="flex-grow: 1; min-height: 0; border: 1px solid #3dff72; padding: 8px 10px; display: flex; flex-direction: column; gap: 3px; line-height: 1.45">
+        <span style="{{ sel.stateStyle }}">{{ sel.kind }} · {{ sel.state }}</span>
+        <sc-for list="{{ sel.lines }}" as="l" hint-placeholder-count="5"><span>{{ l }}</span></sc-for>
+        <div style="margin-top: auto; display: flex; gap: 6px">
+          <button style="flex: 1 1 0; min-height: 34px; background: #3dff72; color: #021006; border: 1px solid #3dff72; font-family: inherit; font-size: 12px; font-weight: 600; text-shadow: none">[ENTER] {{ sel.open }}</button>
+          <button style="min-height: 34px; padding: 0 10px; background: #021006; color: #3dff72; border: 1px solid #3dff72; font-family: inherit; font-size: 12px">[G] GO TO</button>
+          <button style="min-height: 34px; padding: 0 10px; background: #021006; color: #3dff72; border: 1px solid #3dff72; font-family: inherit; font-size: 12px">[V] CALL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="height: 28px; flex-shrink: 0; display: flex; align-items: center; gap: 4px; padding: 0 10px; border-top: 1px solid #1d7a3a">
+    <sc-for list="{{ keys }}" as="k" hint-placeholder-count="7"><span style="display: flex; gap: 4px; margin-right: 10px"><span style="background: #3dff72; color: #021006; text-shadow: none; padding: 0 4px; font-weight: 600">{{ k.key }}</span><span>{{ k.label }}</span></span></sc-for>
+  </div>
+  <div style="position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0px, rgba(0, 0, 0, 0.22) 1px, transparent 1px, transparent 3px)" aria-hidden="true"></div>
+  <div style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 62%, rgba(0, 0, 0, 0.55) 100%)" aria-hidden="true"></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { sel: 'hab3', filter: 'all' };
+  }
+  renderVals() {
+    const W = 45, H = 52, VS = 39, COLS = 19, ROWS = 13;
+    const HUB = [9, 6];
+    const px = (c, r) => [c * W + (r % 2 ? W / 2 : 0), r * VS];
+    const cube = (c, r) => { const x = c - (r - (r & 1)) / 2; return [x, r, -x - r]; };
+    const dist = (a, b) => { const p = cube(a[0], a[1]), q = cube(b[0], b[1]); return Math.max(Math.abs(p[0] - q[0]), Math.abs(p[1] - q[1]), Math.abs(p[2] - q[2])); };
+    const noise = (c, r) => { const v = Math.sin(c * 12.9898 + r * 78.233) * 43758.5453; return v - Math.floor(v); };
+    const FIELDS = {
+      du: [[5, 3], [6, 3], [5, 4], [6, 4], [7, 4]],
+      tr: [[13, 3], [14, 3], [13, 4]],
+      de: [[3, 8], [3, 9], [4, 9]]
+    };
+    const fieldOf = (c, r) => Object.keys(FIELDS).find((k) => FIELDS[k].some(([a, b]) => a === c && b === r));
+    const terrain = (c, r) => {
+      if (c + r * 0.55 < 6.2 && r > 5) return 'water';
+      if (c > 14 && r < 3) return 'mount';
+      if ((c > 11 && r < 6) || noise(c, r) > 0.86) return 'hills';
+      if (noise(c, r) < 0.16) return 'forest';
+      return 'plains';
+    };
+    const T = { plains: ['#041a0b', ' '], hills: ['#06260f', '^'], forest: ['#05220d', '♣'], water: ['#020f08', '≈'], mount: ['#0b3517', '▲'] };
+    const F = this.state.filter;
+    const hexes = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        const [x, y] = px(c, r);
+        const fog = dist([c, r], HUB) > 8;
+        const t = terrain(c, r);
+        const fld = !fog && fieldOf(c, r);
+        const showF = fld && (F === 'all' || F === 'deposits');
+        const fill = fog ? '#010703' : showF ? '#0d4a1d' : T[t][0];
+        const glyph = fog ? '░' : showF ? fld.toUpperCase() : T[t][1];
+        const clip = 'clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)';
+        hexes.push({
+          glyph,
+          outer: 'position: absolute; left: ' + x + 'px; top: ' + y + 'px; width: ' + W + 'px; height: ' + H + 'px; background: ' + (showF ? '#3dff72' : '#0f4a20') + '; ' + clip,
+          inner: 'position: absolute; inset: 1.5px; display: flex; align-items: center; justify-content: center; background: ' + fill + '; color: ' + (fog ? '#0f4a20' : showF ? '#7dff9e' : '#1d7a3a') + '; font-size: ' + (showF ? '11px; font-weight: 600' : '14px') + '; ' + clip
+        });
+      }
+    }
+    const A = [
+      { id: 'hub', kind: 'BUILDING', label: 'C', name: 'COLONY HUB', at: [9, 6], cat: 'buildings', state: 'OK', open: 'OPEN MONITOR', lines: ['LEVEL 1 · VAULT 1180/1500', 'POWER 36 KW SUPPLY · 29 USED', 'CREW 12 · WORKSHOP: 1 MECH KIT', 'DEPOT FOR ROUTE A'] },
+      { id: 'hab1', kind: 'HABITAT', label: 'H1', name: 'HAB-01 MK0', at: [8, 5], cat: 'habitats', state: 'OK', open: 'OPEN MONITOR', lines: ['2 CREW · LASTS 2.0 D (FILTERS)', 'H2O 64/80 · FOOD 30/40', 'NEXT RUN 1:20'] },
+      { id: 'hab2', kind: 'HABITAT', label: 'H2', name: 'HAB-02 MK1', at: [10, 4], cat: 'habitats', state: 'OK', open: 'OPEN MONITOR', lines: ['4 CREW · LASTS 1.9 D (FILTERS)', 'H2O 150/160 · FOOD 70/80', 'NEXT RUN 2:05'] },
+      { id: 'hab3', kind: 'HABITAT', label: 'H3', name: 'HAB-03 MK2', at: [14, 9], cat: 'habitats', state: 'CAUTION', open: 'OPEN MONITOR', lines: ['6 CREW · LASTS 0.8 D (CO2 FILT)', 'PPCO2 2.80 TORR RISING', 'H2O 120/180 · FOOD 40/90 · FILT 1.2/5', 'TALUS17 ETA 03:10 · 9 HEX FROM HUB'] },
+      { id: 'stor', kind: 'BUILDING', label: 'S', name: 'STORAGE 01', at: [8, 7], cat: 'buildings', state: 'OK', open: 'OPEN MONITOR', lines: ['640/1000 USED', 'DUR 220 · TRI 90 · H2O 180 · FOOD 150', 'PARTS 0 · FILTERS 12'] },
+      { id: 'ref', kind: 'BUILDING', label: 'R', name: 'ORE REFINERY', at: [10, 7], cat: 'buildings', state: 'OK', open: 'OPEN MONITOR', lines: ['WORKING · 25 CYCLES/MIN', 'ORE IN 50/MIN · METAL OUT 25/MIN', 'CONDITION 86 %'] },
+      { id: 'reac', kind: 'BUILDING', label: 'P', name: 'FUSION REACTOR', at: [9, 8], cat: 'buildings', state: 'OK', open: 'OPEN MONITOR', lines: ['SUPPLY 40 KW · LOAD 31', 'DEUTERIUM 220 · 4 H LEFT', 'CONDITION 92 %'] },
+      { id: 'lab', kind: 'BUILDING', label: 'L', name: 'RESEARCH LAB', at: [7, 6], cat: 'buildings', state: 'OK', open: 'OPEN MONITOR', lines: ['HYDROPONICS 62 %', 'NEXT: WATER RECYCLING II'] },
+      { id: 'bay', kind: 'BUILDING', label: 'V', name: 'VEHICLE BAY', at: [11, 6], cat: 'buildings', state: 'IDLE', open: 'OPEN MONITOR', lines: ['QUEUE EMPTY', 'ROVER KIT SHORT FOR REPAIRS'] },
+      { id: 'mine', kind: 'BUILDING', label: 'M', name: 'MINE M-1', at: [6, 4], cat: 'buildings', state: 'OK', open: 'OPEN MONITOR', lines: ['DURANIUM ORE 80/MIN', 'ON FIELD DU-1 · HEX 2140 LEFT'] },
+      { id: 'du', kind: 'DEPOSIT', name: 'FIELD DU-1', at: [5, 3], cat: 'deposits', state: '5 HEX', open: 'SHOW FIELD', lines: ['DURANIUM ORE · 11,400 LEFT', '5 HEX · 1900–2800 EACH', 'MINE M-1 ON IT · 80/MIN', 'EMPTY IN ~2.4 H AT THIS RATE'] },
+      { id: 'tr', kind: 'DEPOSIT', name: 'FIELD TR-1', at: [14, 3], cat: 'deposits', state: '3 HEX', open: 'SHOW FIELD', lines: ['TRITANIUM ORE · 5,100 LEFT', '3 HEX ON HILLS', 'CRAWLER DRAVAN 09 DIGGING 60/MIN'] },
+      { id: 'de', kind: 'DEPOSIT', name: 'FIELD DE-1', at: [3, 9], cat: 'deposits', state: '3 HEX', open: 'SHOW FIELD', lines: ['DEUTERIUM · 1,300 LEFT', '3 HEX ON THE COAST', 'NOT MINED · REACTOR FUEL'] },
+      { id: 'talus', kind: 'VEHICLE', label: '►', name: 'HAULER TALUS17', at: [12, 8], cat: 'vehicles', state: 'ROUTE A', open: 'OPEN MONITOR', lines: ['TO HAB-03 · ETA 03:10', 'CARGO 60 H2O · 40 FOOD · 6 FILT', 'INTEGRITY 92 % · TYRES OK'] },
+      { id: 'dravan', kind: 'VEHICLE', label: '►', name: 'CRAWLER DRAVAN09', at: [13, 4], cat: 'vehicles', state: 'DIGGING', open: 'OPEN MONITOR', lines: ['ON FIELD TR-1 · 60/MIN', 'HOPPER 14/20 · POD TO STORAGE'] },
+      { id: 'kalty', kind: 'VEHICLE', label: '►', name: 'ROVER KALTY 44', at: [4, 2], cat: 'vehicles', state: 'SURVEY', open: 'OPEN MONITOR', lines: ['SURVEYING NW EDGE', 'INTEGRITY 64 % · 1 SPARE TYRE'] }
+    ];
+    const pickOf = (id) => () => this.setState({ sel: id });
+    const visible = (a) => F === 'all' || a.cat === F;
+    const sel = A.find((a) => a.id === this.state.sel) || A[3];
+    const marks = A.filter((a) => a.label && visible(a)).map((a) => {
+      const [x, y] = px(a.at[0], a.at[1]);
+      const on = a.id === sel.id, warn = a.state === 'CAUTION';
+      const veh = a.cat === 'vehicles';
+      return {
+        label: a.label, aria: a.name, pick: pickOf(a.id),
+        style: 'position: absolute; left: ' + (x + W / 2 - 15) + 'px; top: ' + (y + H / 2 - 12) + 'px; width: 30px; height: 24px; padding: 0; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; ' +
+          (veh ? 'background: transparent; color: #7dff9e; border: 1px dashed #3dff72; ' : 'background: #3dff72; color: #021006; text-shadow: none; border: 1px solid #3dff72; ') +
+          (on ? 'outline: 2px solid #c6ffd4; outline-offset: 3px; ' : '') + (warn ? 'animation: none; box-shadow: 0 0 10px #3dff72; ' : '')
+      };
+    });
+    const tags = A.filter((a) => (a.cat === 'vehicles' || a.id === 'hab3') && visible(a)).map((a) => {
+      const [x, y] = px(a.at[0], a.at[1]);
+      return { text: a.name.split(' ').slice(-1)[0], style: 'position: absolute; left: ' + (x + W / 2 + 18) + 'px; top: ' + (y + H / 2 - 9) + 'px; font-size: 11px; background: rgba(2, 12, 5, 0.85); padding: 0 3px; white-space: nowrap' };
+    });
+    const FL = [['all', 'ALL'], ['habitats', 'HABITATS'], ['buildings', 'BUILDINGS'], ['vehicles', 'VEHICLES'], ['deposits', 'DEPOSITS']];
+    return {
+      hexes, marks, tags,
+      filters: FL.map(([k, label]) => ({ label, pick: () => this.setState({ filter: k }), style: 'min-height: 30px; padding: 0 10px; font-family: inherit; font-size: 12px; cursor: pointer; ' + (k === F ? 'background: #3dff72; color: #021006; text-shadow: none; border: 1px solid #3dff72; font-weight: 600' : 'background: #021006; color: #3dff72; border: 1px solid #1d7a3a') })),
+      list: A.filter(visible).slice(0, 12).map((a) => ({
+        name: (a.label ? '[' + a.label + '] ' : '[' + a.id.toUpperCase().slice(0, 2) + '] ') + a.name, state: a.state, pick: pickOf(a.id),
+        style: 'display: flex; justify-content: space-between; gap: 8px; min-height: 21px; padding: 0 8px; text-align: left; font-family: inherit; font-size: 12px; cursor: pointer; border: none; ' +
+          (a.id === sel.id || a.state === 'CAUTION' ? 'background: #3dff72; color: #021006; text-shadow: none; font-weight: 600' : 'background: transparent; color: #3dff72')
+      })),
+      sel: { title: sel.name, kind: sel.kind, state: sel.state, lines: sel.lines, open: sel.open, stateStyle: sel.state === 'CAUTION' ? 'background: #3dff72; color: #021006; text-shadow: none; font-weight: 600; padding: 0 4px; align-self: flex-start' : 'color: #7dff9e; font-weight: 600' },
+      keys: [['F1', 'HELP'], ['F2', 'MAP'], ['F3', 'MONITOR'], ['F4', 'COMMS'], ['TAB', 'NEXT ASSET'], ['ENTER', 'OPEN'], ['G', 'GO TO']].map(([key, label]) => ({ key, label }))
+    };
+  }
+}
+</script>
+</body>
+</html>
