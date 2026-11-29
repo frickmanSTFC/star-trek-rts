@@ -36,7 +36,7 @@ def arg(name, default=None):
     return argv[argv.index(name) + 1] if name in argv else default
 
 
-ALL_SHOTS = ["hero", "game", "close", "night", "top", "back", "pieces", "inside"]   # "inside": only buildings with a cutaway
+ALL_SHOTS = ["hero", "game", "close", "night", "top", "back", "pieces", "inside", "crew"]   # "inside": only buildings with a cutaway
 CFG = {}
 
 
