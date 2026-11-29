@@ -27,7 +27,7 @@ a{color:#8dffb5}a:hover{color:#d8ffe6}
         <span style="color: #2c8a4b">PERSISTENCE</span>
         <sc-for list="{{ persist }}" as="p" hint-placeholder-count="3"><button onClick="{{ p.pick }}" style="{{ p.style }}">{{ p.label }}</button></sc-for>
         <span style="color: #2c8a4b; margin-left: 10px">SCOPE</span>
-        <sc-for list="{{ toggles }}" as="t" hint-placeholder-count="3"><button onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for>
+        <sc-for list="{{ toggles }}" as="t" hint-placeholder-count="2"><button onClick="{{ t.pick }}" style="{{ t.style }}">{{ t.label }}</button></sc-for>
       </div>
       <div style="position: relative; width: 880px; height: 522px; border: 1px solid #2c8a4b; box-shadow: 0 0 8px rgba(92, 240, 138, 0.3)">
         <canvas ref="{{ setCanvas }}" onClick="{{ onPick }}" onMouseMove="{{ onHover }}" aria-label="Live vector scope of the colony: buildings, vehicles, ore pods and wildlife" style="display: block; width: 880px; height: 522px; cursor: crosshair; background: #000"></canvas>
@@ -65,7 +65,7 @@ a{color:#8dffb5}a:hover{color:#d8ffe6}
 class Component extends DCLogic {
   constructor(props) {
     super(props);
-    this.state = { sel: 'talus', decay: 0.14, sweep: true, glow: true, paused: false };
+    this.state = { sel: 'talus', decay: 0.14, sweep: true, paused: false };
     this.cv = null;
     this.raf = 0;
     this.hover = null;
@@ -157,7 +157,7 @@ class Component extends DCLogic {
     g.shadowBlur = 0;
     g.fillStyle = 'rgba(0, 0, 0, ' + st.decay + ')';
     g.fillRect(0, 0, 880, 522);
-    const GL = st.glow ? 1 : 0;
+    const GL = 1;   // glow is always on: it is part of the vector look
     const flick = 0.9 + Math.random() * 0.1;
     const k = st.decay;
     const col = (v) => { v *= flick; const a = v * k / (1 - v + v * k); return 'rgba(141, 255, 181, ' + Math.min(1, a).toFixed(3) + ')'; };   // steady: settles at v under the fade
@@ -312,7 +312,6 @@ class Component extends DCLogic {
       persist: [['SHORT', 0.35], ['RADAR', 0.14], ['LONG', 0.05]].map(([label, v]) => ({ label, pick: () => this.setState({ decay: v }), style: btn(st.decay === v) })),
       toggles: [
         { label: st.sweep ? 'SWEEP ON' : 'SWEEP OFF', pick: () => this.setState({ sweep: !st.sweep }), style: btn(st.sweep) },
-        { label: st.glow ? 'GLOW ON' : 'GLOW OFF', pick: () => this.setState({ glow: !st.glow }), style: btn(st.glow) },
         { label: st.paused ? 'RESUME' : 'FREEZE', pick: () => this.setState({ paused: !st.paused }), style: btn(st.paused) }
       ],
       sel: { name: (this.NAMES[st.sel] || st.sel).toUpperCase(), kind: info[0], state: info[1], lines: info.slice(2) }
