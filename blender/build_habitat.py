@@ -1,4 +1,4 @@
-"""Prefab Habitat (`prefab_habitat`), Dawn of Warp era. MOCKUP stage: --mark 0 (basic), 1 (Twin), 2 (Garden) and 3 (Stacked) exist.
+"""Prefab Habitat (`prefab_habitat`), Dawn of Warp era. MOCKUP stage: --mark 0 (basic), 1 (Twin), 2 (Garden), 3 (Stacked) and 4 (Hab block) exist.
 
 A pre-warp expedition's first home, as the RTS camera sees it from the front: one pressurised cylinder shipped down in a
 drop ship and set on jack legs over a landing mat; a boxy airlock porch with steps; portholes; an air handler with
@@ -15,6 +15,10 @@ armour; the air unit gets a dust filter. Six crew.
 Mark 3 "Stacked": the Garden plus an upper floor: a third module on a steel portal frame over the front module,
 joined to it by a vertical shaft, with a glazed cupola on its roof; the roof deck and ladder move up to it; steel
 shutters over every porthole; a second floodlight mast. Ten crew.
+
+Mark 4 "Hab block": the Stacked plus a commons dome (mess hall) west of the front module, joined by a walk-through
+tunnel, and a third wing (quarters + workshop) north of the dome; steel armour plates low on every module; a perimeter
+fence with sensor posts and a front gate. Sixteen crew.
 
 Frame (building_kit.py): Blender +Z up, front toward -Y (= Godot +Z); 1 unit = 1 world unit. Footprint radius 7.
 
@@ -49,18 +53,23 @@ UB = CZ + RS + 0.3                           # Mk III: top of the frame beams th
 CZ_U = UB + 0.13 + RS                        # Mk III: the upper module's axis height (saddles as under the others)
 SHAFT_X = 2.69                               # Mk III: the shaft between the floors (between the last rib and the end ring)
 DRESS = "U" if STACKED else ""               # the module that carries the dressing points (the top one)
+HABBLOCK = MARK >= 4
+BOT_X = -3.6 if HABBLOCK else -4.9           # gas bottles (Mk IV: clear of the upper floor's ladder)
+WEST = 5.2 if HABBLOCK else 0.0              # Mk IV: the mat grows west by this much
+DX, DY, DR = -7.6, 0.6, 2.4                  # Mk IV: commons dome centre and drum radius (on the front module's axis)
+WX, WY = DX, 6.72                            # Mk IV: third wing's centre; it runs north-south, its east end in the dome
 GX0, GX1, GY0, GY1 = 5.0, 8.4, -0.8, 3.6   # Mk II greenhouse footprint (deck), east of the front module
 GEXT = 3.6 if GARDEN else 0.0               # Mk II: the mat grows east by this much
-IN_X = 14.0 + GEXT                          # where the inside cutaway stands (mockup only)
+IN_X = 14.0 + GEXT + (6.0 if MARK >= 4 else 0.0)   # where the inside cutaway stands (mockup only)
 MY2 = MOD_Y + 4.2            # Mk I: the back module's axis (a 1.2 gap for the tunnel)
 BK = 4.4 if TWIN else 0.0    # Mk I: everything that stood behind module 1 moves back this far
 ROWS = (0.0, 2.6) if TWIN else (0.0,)   # solar rows (y offsets); Mk I doubles the wings
 # one-time emergency exits in the module end hatches: Mk 0 both ends; Mk I the front module's west end and the back
 # module's east end (the air ducts run under the front module's east end)
-ESCAPE = ((-1, 1),) if not TWIN else ((-1,), (1,))
+ESCAPE = ((-1, 1),) if not TWIN else ((-1,), (1,)) if MARK < 4 else ((), (1,), (-1,))   # Mk IV: + the third wing ("C")
 TRAY_Z = MAT_Z + 0.1                     # cable tray floor
 MY_BACK = MY2 if TWIN else MOD_Y   # the module the back utilities (water, power) feed
-PIECES = ["Mat", "Cradles", "Module", "Airlock", "Utilities", "Solar", "Mast"] + (["Greenhouse"] if GARDEN else [])
+PIECES = ["Mat", "Cradles", "Module", "Airlock", "Utilities", "Solar", "Mast"] + (["Greenhouse"] if GARDEN else []) + (["Commons"] if MARK >= 4 else [])
 
 
 def materials():
@@ -211,9 +220,9 @@ def hatch(p, g, yf, zc, mt):
 
 def mat_(g):
     back = BK + ROWS[-1]
-    bx("LandingMat", (11.0 + GEXT, 10.0 + back, MAT_Z), P(GEXT / 2, 0.3 + back / 2, MAT_Z / 2), MT["mat"], g, 0.03)   # y -4.7 .. 5.3 + back: solar legs and stairs fit
+    bx("LandingMat", (11.0 + GEXT + WEST, 10.0 + back, MAT_Z), P((GEXT - WEST) / 2, 0.3 + back / 2, MAT_Z / 2), MT["mat"], g, 0.03)   # y -4.7 .. 5.3 + back: solar legs and stairs fit
     for k in range(int((9.6 + back) / 0.98) + 1):   # plank seams
-        bx(f"MatSeam{k}", (11.0 + GEXT, 0.03, 0.01), P(GEXT / 2, -4.3 + k * 0.98, MAT_Z + 0.004), MT["dark"], g).visible_shadow = False
+        bx(f"MatSeam{k}", (11.0 + GEXT + WEST, 0.03, 0.01), P((GEXT - WEST) / 2, -4.3 + k * 0.98, MAT_Z + 0.004), MT["dark"], g).visible_shadow = False
     K.stripes("MatEdge", P(-2.2, -4.55), P(2.2, -4.55), 0.3, MAT_Z + 0.006, g)
     for k, (x, y) in enumerate([(-6.2, -3.6), (8.6, -2.6) if GARDEN else (6.2, 2.6), (-5.6, 4.6 + BK), (4.2, -5.6), (0.0, 5.6 + BK + ROWS[-1])]):
         K.point(f"AddOnSpot{k}", P(x, y, 0), g)
@@ -244,33 +253,45 @@ def saddle(name, x, my, yh, zb, t, g, cz=None):
 def cradles(g):
     """Each module rests on three saddles cut to the hull; each saddle stands on two screw jacks (base plate, square
     outer tube, screw, turning collar, top plate) right under it, bolted to a skid."""
+    for p, my in (("", MOD_Y), ("B", MY2))[:2 if TWIN else 1]:
+        cradle_at(g, p, my)
+    if HABBLOCK:   # the third wing runs north-south: built along x under a frame turned -90 degrees
+        wg = empty("WingCradleFrame", P(WX, WY, 0), g)
+        wg.rotation_euler.z = -math.pi / 2
+        cradle_at(wg, "C", 0.0)
+
+
+def cradle_at(g, p, my):
     zs = MAT_Z + 0.14                          # skid top
     zb = CZ - RS - 0.13                        # saddle underside
-    for p, my in (("", MOD_Y), ("B", MY2))[:2 if TWIN else 1]:
-        for k, x in enumerate(RIB_X):          # under the ribs; the middle one narrower, clear of the airlock and tunnel
-            yh = 1.0 if x == 0 else 1.3
-            saddle(f"{p}Saddle{k}", x, my, yh, zb, 0.26, g)
-            bx(f"{p}Skid{k}", (0.5, 3.4, 0.14), P(x, my, MAT_Z + 0.07), MT["steel"], g, 0.02)
-            for s in (-1, 1):
-                jy = my + s * min(1.0, yh - 0.16)
-                bx(f"{p}JackBase{k}{s}", (0.3, 0.3, 0.025), P(x, jy, zs + 0.0125), MT["trim"], g)
-                bx(f"{p}JackTube{k}{s}", (0.14, 0.14, 0.24), P(x, jy, zs + 0.025 + 0.12), MT["hazard"], g, 0.01)
-                zt = zs + 0.265                # tube top
-                zcyl(f"{p}JackCollar{k}{s}", 0.075, zt, zt + 0.05, MT["steel"], g, xy=(x, jy), segs=10)
-                zcyl(f"{p}JackScrew{k}{s}", 0.035, zt + 0.05, zb - 0.025, MT["steel"], g, xy=(x, jy), segs=8)
-                bx(f"{p}JackHead{k}{s}", (0.24, 0.24, 0.025), P(x, jy, zb - 0.0125), MT["trim"], g)
-                for j, dy in enumerate((-0.11, 0.11)):   # bolts on the base plate
-                    zcyl(f"{p}JackBolt{k}{s}{j}", 0.018, zs + 0.025, zs + 0.05, MT["dark"], g, xy=(x, jy + dy), segs=6)
+    for k, x in enumerate(RIB_X):
+        yh = 1.0 if x == 0 else 1.3
+        saddle(f"{p}Saddle{k}", x, my, yh, zb, 0.26, g)
+        bx(f"{p}Skid{k}", (0.5, 3.4, 0.14), P(x, my, MAT_Z + 0.07), MT["steel"], g, 0.02)
+        for s in (-1, 1):
+            jy = my + s * min(1.0, yh - 0.16)
+            bx(f"{p}JackBase{k}{s}", (0.3, 0.3, 0.025), P(x, jy, zs + 0.0125), MT["trim"], g)
+            bx(f"{p}JackTube{k}{s}", (0.14, 0.14, 0.24), P(x, jy, zs + 0.025 + 0.12), MT["hazard"], g, 0.01)
+            zt = zs + 0.265                # tube top
+            zcyl(f"{p}JackCollar{k}{s}", 0.075, zt, zt + 0.05, MT["steel"], g, xy=(x, jy), segs=10)
+            zcyl(f"{p}JackScrew{k}{s}", 0.035, zt + 0.05, zb - 0.025, MT["steel"], g, xy=(x, jy), segs=8)
+            bx(f"{p}JackHead{k}{s}", (0.24, 0.24, 0.025), P(x, jy, zb - 0.0125), MT["trim"], g)
+            for j, dy in enumerate((-0.11, 0.11)):   # bolts on the base plate
+                zcyl(f"{p}JackBolt{k}{s}{j}", 0.018, zs + 0.025, zs + 0.05, MT["dark"], g, xy=(x, jy + dy), segs=6)
 
 
 def module(g):
     module_at(g, MOD_Y, "", -1, ESCAPE[0], roof=not STACKED)
     if STACKED:
-        module_at(g, MOD_Y, "U", -1, (), CZ=CZ_U, cupola=True)
+        module_at(g, MOD_Y, "U", -1, (), CZ=CZ_U, cupola=True, ladder=(-1, 1.4) if HABBLOCK else None)
         stack_frame(g)
     if TWIN:
         module_at(g, MY2, "B", 1, ESCAPE[1])
         tunnel(g)
+    if HABBLOCK:   # the third wing, portholes facing west (outward)
+        wm = empty("WingFrame", P(WX, WY, 0), g)
+        wm.rotation_euler.z = -math.pi / 2
+        module_at(wm, 0.0, "C", -1, ESCAPE[2])
 
 
 def tunnel(g):
@@ -363,10 +384,11 @@ def escape_hatch(p, s, g, my):
     lp.scale = (1, 1, 0.001)
 
 
-def module_at(g, MOD_Y, p, face, escape=(), CZ=CZ, roof=True, cupola=False):  # noqa: N803  (shadow the globals on purpose: any axis)
+def module_at(g, MOD_Y, p, face, escape=(), CZ=CZ, roof=True, cupola=False, ladder=None):  # noqa: N803  (shadow the globals on purpose: any axis)
     """One module on the axis y = MOD_Y at height CZ; portholes and cheat line on the face side (-1 front, +1 back);
     roof = walkway, ladder and roof gear (False under a stacked floor); cupola = a glazed cupola at the walkway's
-    east end instead of the roof box (Mk III's top). Only module DRESS carries the dressing points."""
+    east end instead of the roof box (Mk III's top); ladder = (side, offset from the axis) of the roof ladder, default
+    the side away from the face at 0.75. Only module DRESS carries the dressing points."""
     cylinder(f"{p}Shell", R, LEN, (0, MOD_Y, CZ), MT["hull"], g, axis="X", segments=32)
     for s in (-1, 1):
         cap = sphere(f"{p}EndCap{s}", R * 0.985, (s * LEN / 2, MOD_Y, CZ), MT["hull"], g, 24)
@@ -399,10 +421,17 @@ def module_at(g, MOD_Y, p, face, escape=(), CZ=CZ, roof=True, cupola=False):  # 
             cylinder(f"{p}ShutterHinge{k}", 0.025, 0.66, hinge, MT["dark"], g, axis="X", segments=6)
     # roof: one deck at the landing's height (just over the end rings): a diamond-plate walkway on brackets over the
     # crown, a grated landing at the west end where the caged ladder comes up, one handrail all the way round
+    if HABBLOCK:   # Mk IV: bolted steel armour plates low on the face side, between the saddles
+        be = math.radians(63)
+        segs_ = ((-3.0, -2.18), (-1.92, -0.18), (0.18, 1.92)) + (() if p in ("B", "U") else ((2.22, 3.0),))   # B: power feeds, U: the stair shaft
+        for k, (x0, x1) in enumerate(segs_):
+            y, z = MOD_Y + face * (R + 0.02) * math.cos(be), CZ - (R + 0.02) * math.sin(be)
+            bx(f"{p}Armour{k}", (x1 - x0, 0.035, 0.55), P((x0 + x1) / 2, y, z), MT["steel"], g, 0.01, rot=(-face * be, 0, 0))
     if not roof:
         return
     top = CZ + R
-    ly, lz = MOD_Y - face * 0.75, top + 0.13          # ladder line y; deck top (end ring top is top + 0.12)
+    sd, off = ladder or (-face, 0.75)                 # ladder side (+-1 in y) and its distance off the axis
+    ly, lz = MOD_Y + sd * off, top + 0.13             # ladder line y; deck top (end ring top is top + 0.12)
     lx0, lx1, xe = -LEN / 2 - 1.0, -LEN / 2 + 0.5, (RIB_X[-1] - 0.15 if cupola else LEN / 2 - 0.5)
     diamond_plate(f"{p}RoofWalk", (xe - lx1, 0.7, 0.055), P((lx1 + xe) / 2, MOD_Y, lz - 0.0275), MT["steel"], g)   # rests on the ribs
     for i, x in enumerate(v for v in (-2.6, -1.0, 1.0, 2.6) if v < xe - 0.1):
@@ -412,10 +441,10 @@ def module_at(g, MOD_Y, p, face, escape=(), CZ=CZ, roof=True, cupola=False):  # 
             bx(f"{p}WalkBracket{i}{j}", (0.06, 0.06, hb), P(x, MOD_Y + yy, zs + hb / 2 - 0.005), MT["trim"], g)
     # rungs on the landing's outer edge: the climber goes up outside it, inside the cage, and steps through the rails
     K.ladder(f"{p}RoofLadder", P(lx0, ly, MAT_Z), lz, (-1, 0), g)
-    yn, yw, yl = MOD_Y + face * 0.35, MOD_Y - face * 0.35, ly - face * 0.22   # near edge, walkway far edge, landing far edge
+    yn, yw, yl = MOD_Y - sd * 0.35, MOD_Y + sd * 0.35, ly + sd * 0.22   # walkway edges (far, ladder side), landing's far edge
     ya, yb = sorted((yn, yl))
     grating(f"{p}RoofLanding", (lx1 - lx0, yb - ya, 0.05), P((lx0 + lx1) / 2, (ya + yb) / 2, lz - 0.025), MT["grate"], g, along="x", pitch=0.05, cross=0.15)
-    railing(f"{p}RoofRail", [(lx0 + 0.02, ly + face * 0.25), (lx0 + 0.02, yn), (xe, yn), (xe, yw), (lx1, yw), (lx1, yl), (lx0 + 0.05, yl)],
+    railing(f"{p}RoofRail", [(lx0 + 0.02, ly - sd * 0.25), (lx0 + 0.02, yn), (xe, yn), (xe, yw), (lx1, yw), (lx1, yl), (lx0 + 0.05, yl)],
             lz, g, h=0.9, post=0.8)
     bx(f"{p}Radiator", (2.2, 0.06, 0.9), P(-1.3, MOD_Y + 0.75, top + 0.42), MT["panel"], g, rot=(math.radians(-18), 0, 0))
     for j in range(6):
@@ -543,8 +572,8 @@ def utilities(g):
             c = (a + b) / 2
             bx(f"FeedClamp{i}{j}", (0.07, 0.07, zc_ - MAT_Z), P(c.x, c.y, (MAT_Z + zc_) / 2), MT["trim"], g)
     for j in range(3):
-        zcyl(f"Bottle{j}", 0.17, MAT_Z, MAT_Z + 1.25, MT["valve"] if j == 1 else MT["hull"], g, xy=(-4.9 + j * 0.4, -1.2), segs=10, bev=0.06)
-    bx("BottleRack", (1.35, 0.5, 0.08), P(-4.5, -1.2, MAT_Z + 0.85), MT["trim"], g)
+        zcyl(f"Bottle{j}", 0.17, MAT_Z, MAT_Z + 1.25, MT["valve"] if j == 1 else MT["hull"], g, xy=(BOT_X + j * 0.4, -1.2), segs=10, bev=0.06)
+    bx("BottleRack", (1.35, 0.5, 0.08), P(BOT_X + 0.4, -1.2, MAT_Z + 0.85), MT["trim"], g)
     for j, (x, y, s, yaw, m) in enumerate([(-3.6, -3.0, 0.9, 12, "accent"), (-4.6, -2.9, 0.7, -8, "panel"), (-3.7, -3.05, 0.55, 30, "hull")]):
         z = MAT_Z + s / 2 + (0.9 if j == 2 else 0)
         bx(f"Crate{j}", (s, s, s), P(x, y, z), MT[m], g, 0.04, rot=(0, 0, math.radians(yaw)))
@@ -644,6 +673,58 @@ def greenhouse(g):
     grating("GreenWalk", (0.9, ln - 0.3, 0.04), P(xc, yc, z0 + 0.02), MT["grate"], g, along="y", pitch=0.06, cross=0.25)
     zcyl("Recycler", 0.32, z0, z0 + 1.3, MT["hull"], g, xy=(GX1 - 0.45, GY1 - 0.45), segs=14, bev=0.05)
     K.band("RecyclerBand", 0.33, z0 + 0.5, z0 + 0.7, MT["water"], g, xy=(GX1 - 0.45, GY1 - 0.45), segs=14)
+
+
+def commons(g):
+    """Mk IV: the commons dome (mess hall) west of the front module on an armoured deck, a walk-through tunnel to the
+    front module's west end hatch, a collar where the third wing's east end enters it; the perimeter fence."""
+    z0 = CZ - 1.05
+    zcyl("CommonsDeck", DR + 0.1, z0 - 0.15, z0, MT["trim"], g, xy=(DX, DY), segs=32)
+    zcyl("CommonsSkirt", DR + 0.05, MAT_Z, z0 - 0.15, MT["steel"], g, xy=(DX, DY), segs=32)
+    zcyl("CommonsDrum", DR, z0, z0 + 1.6, MT["hull"], g, xy=(DX, DY), segs=40)
+    dome = sphere("CommonsDome", DR, (DX, DY, z0 + 1.6), MT["hull"], g, 40)
+    dome.scale = (1, 1, 0.85)
+    zcyl("CommonsBand", DR + 0.04, z0 + 1.5, z0 + 1.66, MT["accent"], g, xy=(DX, DY), segs=40)
+    for k in range(8):   # meridian ribs
+        a = math.radians(22.5 + 45 * k)
+        pts = [P(DX + (DR + 0.03) * math.cos(a) * math.cos(t), DY + (DR + 0.03) * math.sin(a) * math.cos(t), z0 + 1.6 + 0.85 * (DR + 0.03) * math.sin(t))
+               for t in (math.radians(v) for v in (0, 20, 40, 60, 80))]
+        for j, (a_, b_) in enumerate(zip(pts, pts[1:])):
+            beam(f"CommonsRib{k}{j}", a_, b_, 0.07, MT["panel"], g)
+    zcyl("CommonsVent", 0.35, z0 + 1.6 + 0.85 * DR - 0.1, z0 + 1.6 + 0.85 * DR + 0.25, MT["steel"], g, xy=(DX, DY), segs=16)
+    for k, deg in enumerate((150, 190, 230, 270, 315)):   # portholes round the drum, clear of the tunnel (east) and wing (north)
+        a = math.radians(deg)
+        for nm, rr, d, m in (("CommonsPortRim", 0.3, 0.1, MT["trim"]), ("CommonsPort", 0.22, 0.13, MT["window"])):
+            o = cylinder(f"{nm}{k}", rr, d, (DX + DR * math.cos(a), DY + DR * math.sin(a), z0 + 1.05), m, g, axis="Y", segments=14)
+            o.rotation_euler.z = a - math.pi / 2
+            o.visible_shadow = False
+    x1 = DX + DR - 0.1                         # tunnel end, inside the drum
+    cylinder("CommonsTube", 0.95, x1 - (-3.55), ((x1 - 3.55) / 2, MOD_Y, CZ - 0.15), MT["hull"], g, axis="X", segments=28)
+    ring_x("CommonsTubeBand", 0.97, 0.05, -4.45, MT["accent"], g, y=MOD_Y, z=CZ - 0.15)
+    collar = torus("WingCollar", 1.56, 0.08, (WX, DY + DR + 0.2, CZ), MT["accent"], g, segs=40)
+    collar.rotation_euler = (math.pi / 2, 0, 0)
+    # perimeter fence on the mat's edge, with a gate at the front stairs and sensor posts at the corners
+    back = BK + ROWS[-1]
+    fx0, fx1, fy0, fy1 = -5.5 - WEST + 0.25, 5.5 + GEXT - 0.25, -4.7 + 0.25, 5.3 + back - 0.25
+    corners = [(fx0, fy0), (fx0, fy1), (fx1, fy1), (fx1, fy0)]
+    runs = [((-2.6, fy0), (fx0, fy0), (fx0, fy1), (fx1, fy1), (fx1, fy0), (2.6, fy0))]
+    k = 0
+    for run in runs:
+        for (ax_, ay_), (bx_, by_) in zip(run, run[1:]):
+            a_, b_ = P(ax_, ay_, MAT_Z), P(bx_, by_, MAT_Z)
+            n = max(1, round((b_ - a_).length / 2.2))
+            for i in range(n):
+                q = a_.lerp(b_, i / n)
+                zcyl(f"FencePost{k}", 0.035, MAT_Z, MAT_Z + 1.6, MT["steel"], g, xy=(q.x, q.y), segs=6)
+                k += 1
+            for j, h in enumerate((0.45, 0.95, 1.45)):
+                K.strut(f"FenceWire{k}_{j}", a_ + P(0, 0, h), b_ + P(0, 0, h), 0.006, MT["cable"], g, 4)
+    for i, (x, y) in enumerate(((-2.6, fy0), (2.6, fy0))):   # gate posts
+        zcyl(f"GatePost{i}", 0.07, MAT_Z, MAT_Z + 1.8, MT["hazard"], g, xy=(x, y), segs=8)
+    for i, (x, y) in enumerate(corners):   # sensor posts
+        zcyl(f"SensorPost{i}", 0.06, MAT_Z, MAT_Z + 2.6, MT["steel"], g, xy=(x, y), segs=8)
+        bx(f"SensorHead{i}", (0.22, 0.22, 0.16), P(x, y, MAT_Z + 2.68), MT["trim"], g, 0.02)
+        sphere(f"SensorLamp{i}", 0.05, (x, y, MAT_Z + 2.8), MT["beacon"], g, 8)
 
 
 def mast(g):
@@ -747,7 +828,7 @@ def interior(ox):
         fx(f"{p}Worktop", x0 - 0.02, x1 + 0.02, *Y(s, 0.6, 1.37), 0.88, 0.92, M["top"], 0.005, my)
         fx(f"{p}Sink", x0 + 0.2, x0 + 0.6, *Y(s, 0.8, 1.15), 0.9, 0.93, M["metal"], 0.01, my)
         for j in range(2):
-            cylinder(f"{p}Hob{j}", 0.1, 0.01, (x1 - 0.6 + j * 0.3, my + s * 0.98, zf + 0.925), M["top"], g, segments=16)
+            cylinder(f"{p}Hob{j}", 0.1, 0.01, (x1 - 0.6 + j * 0.3, my + s * 0.98, zf + 0.925), M["top"], g, axis="Z", segments=16)
         fx(f"{p}Cupboards", x0, x1, *Y(s, 0.88, 1.16), 1.45, 1.85, M["cab"], my=my)
 
     def fridge(p, x0, s, my):
@@ -762,8 +843,8 @@ def interior(ox):
         spots = [(xc - w / 2 - 0.3, yc), (xc + w / 2 + 0.3, yc)] if seats == 2 else \
                 [(xc + dx, yc + dy) for dx in (-0.3, 0.3) for dy in (-0.52, 0.52)]
         for j, (x, y) in enumerate(spots):
-            cylinder(f"{p}StoolSeat{j}", 0.17, 0.06, (x, my + y, zf + 0.47), M["cushion"], g, segments=16)
-            cylinder(f"{p}StoolLeg{j}", 0.03, 0.44, (x, my + y, zf + 0.22), M["metal"], g, segments=8)
+            cylinder(f"{p}StoolSeat{j}", 0.17, 0.06, (x, my + y, zf + 0.47), M["cushion"], g, axis="Z", segments=16)
+            cylinder(f"{p}StoolLeg{j}", 0.03, 0.44, (x, my + y, zf + 0.22), M["metal"], g, axis="Z", segments=8)
 
     def desk(p, x0, x1, s, my):
         fx(f"{p}Desk", x0, x1, *Y(s, 0.7, 1.35), 0.72, 0.76, M["top"], 0.005, my)
@@ -772,8 +853,8 @@ def interior(ox):
         for j in range(2):
             fx(f"{p}Screen{j}", x0 + 0.2 + j * 0.8, x0 + 0.85 + j * 0.8, *Y(s, 1.3, 1.34), 1.0, 1.42, M["screen"], 0.005, my)
         xc = (x0 + x1) / 2 - 0.1
-        cylinder(f"{p}ChairSeat", 0.22, 0.06, (xc, my + s * 0.3, zf + 0.47), M["cushion"], g, segments=16)
-        cylinder(f"{p}ChairLeg", 0.03, 0.44, (xc, my + s * 0.3, zf + 0.22), M["metal"], g, segments=8)
+        cylinder(f"{p}ChairSeat", 0.22, 0.06, (xc, my + s * 0.3, zf + 0.47), M["cushion"], g, axis="Z", segments=16)
+        cylinder(f"{p}ChairLeg", 0.03, 0.44, (xc, my + s * 0.3, zf + 0.22), M["metal"], g, axis="Z", segments=8)
         fx(f"{p}ChairBack", xc - 0.18, xc + 0.18, *Y(s, 0.08, 0.12), 0.5, 0.95, M["cushion"], my=my)
 
     def lockers(p, x0, x1, s, my):
@@ -892,13 +973,50 @@ def interior(ox):
     for k, (my_, zr) in enumerate(((MOD_Y, zf + rise), (myu, zf + 0.01))):
         ring = torus(f"IntUpHatch{k}", 0.42, 0.04, (SHAFT_X, my_ + 0.15, zr), M["door"], g, segs=24)
         ring.rotation_euler = (0, 0, 0)
-    cylinder("IntUpHole", 0.4, 0.02, (SHAFT_X, myu + 0.15, zf + 0.005), M["top"], g, segments=24)
+    cylinder("IntUpHole", 0.4, 0.02, (SHAFT_X, myu + 0.15, zf + 0.005), M["top"], g, axis="Z", segments=24)
     K.ladder("IntUpLadderTop", P(SHAFT_X, myu + 0.33, zf - 0.6), zf, (0, -1), g, cage=False, width=0.4)
-    return people + [("science", (ox - 0.2, myu + 0.3, zf), 0), ("colonist", (ox + 1.1, myu - 0.25, zf), 180)]
+    people += [("science", (ox - 0.2, myu + 0.3, zf), 0), ("colonist", (ox + 1.1, myu - 0.25, zf), 180)]
+    if not HABBLOCK:
+        return people
+    # Mk IV commons dome: floor, a low drum wall with openings east (tunnel) and north (third wing), mess table and
+    # benches, a galley counter on the west wall; tunnel floors to the front module and the wing
+    cylinder("IntCommonsFloor", DR, 0.06, (DX, DY, zf - 0.03), M["floor"], g, axis="Z", segments=40)
+    bm = bmesh.new()
+    for k, (a0, a1) in enumerate(((25, 49), (131, 335))):
+        steps = max(2, (a1 - a0) // 8)
+        angs = [math.radians(a0 + (a1 - a0) * i / steps) for i in range(steps + 1)]
+        rows_ = [[bm.verts.new((DX + rr * math.cos(t), DY + rr * math.sin(t), zf + h)) for t in angs] for rr, h in ((DR, 0), (DR, 1.2), (DR - 0.06, 1.2), (DR - 0.06, 0))]
+        for r0, r1 in zip(rows_, rows_[1:] + rows_[:1]):
+            for i in range(len(angs) - 1):
+                bm.faces.new((r0[i], r0[i + 1], r1[i + 1], r1[i]))
+    K.mesh_object("IntCommonsWall", bm, M["wall"], g)
+    bx("IntMessTable", (2.2, 0.8, 0.05), P(DX - 0.2, DY, zf + 0.74), M["top"], g, 0.01)
+    for j, dx_ in enumerate((-0.9, 0.5)):
+        bx(f"IntMessLeg{j}", (0.06, 0.6, 0.72), P(DX + dx_, DY, zf + 0.36), M["metal"], g)
+    for j, dy_ in enumerate((-0.75, 0.75)):
+        bx(f"IntMessBench{j}", (2.2, 0.32, 0.45), P(DX - 0.2, DY + dy_, zf + 0.225), M["cushion"], g, 0.02)
+    bx("IntCommonsGalley", (0.6, 2.0, 0.9), P(DX - DR + 0.55, DY, zf + 0.45), M["cab"], g, 0.02)
+    bx("IntCommonsTubeFloor", (-xe - (DX + DR), 1.0, 0.06), P((DX + DR - xe) / 2, MOD_Y, zf - 0.03), M["floor"], g)
+    bx("IntWingTubeFloor", (1.0, (WY - xe) - (DY + DR) + 0.1, 0.06), P(WX, ((WY - xe) + (DY + DR)) / 2, zf - 0.03), M["floor"], g)
+    people += [("colonist", (ox + DX - 0.6, DY - 0.75, zf), 0), ("engineer", (ox + DX + 0.2, DY + 0.75, zf), 180)]
+    # third wing: built along x under a frame turned -90 degrees (its east end in the dome): bunks for six, a
+    # workbench, lockers
+    g_main = g
+    g = empty("IntWingFrame", P(WX, WY, 0), g_main)
+    g.rotation_euler.z = -math.pi / 2
+    shell("C", 0.0, [], [], ESCAPE[2])
+    bunks("C1", -3.15, -1.25, 1, 0.0)
+    bunks("C2", -3.15, -1.25, -1, 0.0)
+    bunks("C3", -0.95, 0.95, 1, 0.0)
+    lab("C", -0.9, 1.7, -1, 0.0)
+    lockers("C", 1.2, 3.15, 1, 0.0)
+    g = g_main
+    wing = lambda lx, ly: (ox + WX + ly, WY - lx, zf)   # noqa: E731  wing frame -> world
+    return people + [("science", wing(-2.2, 0.2), 90), ("engineer", wing(0.4, -0.3), -90)]
 
 
-BUILDERS = [mat_, cradles, module, airlock, utilities, solar, mast] + ([greenhouse] if GARDEN else [])
-PIVOTS = {"Masts", "HatchDoor"} | {f"{p}Escape{w}{s}" for p, ends in zip(("", "B"), ESCAPE) for w in ("Panel", "Ladder") for s in ends}
+BUILDERS = [mat_, cradles, module, airlock, utilities, solar, mast] + ([greenhouse] if GARDEN else []) + ([commons] if HABBLOCK else [])
+PIVOTS = {"Masts", "HatchDoor"} | {f"{p}Escape{w}{s}" for p, ends in zip(("", "B", "C"), ESCAPE) for w in ("Panel", "Ladder") for s in ends}
 SEPARATE = {"Beacon"}
 EMPTIES = {"SparkPoint", "HabLight", "SignFront", "RoofSpot0", "RoofSpot1"} | {f"AddOnSpot{k}" for k in range(5)}
 KEEP = PIVOTS | SEPARATE | EMPTIES | {f"Build{k}" for k in range(len(PIECES))}
@@ -907,17 +1025,17 @@ PEOPLE = []   # filled by --interior: where reference crew figures stand (the li
 
 
 def main():
-    if MARK not in (0, 1, 2, 3):
-        sys.exit("only --mark 0 (basic), 1 (Twin), 2 (Garden) and 3 (Stacked) are built so far")
+    if MARK not in (0, 1, 2, 3, 4):
+        sys.exit("only --mark 0 (basic), 1 (Twin), 2 (Garden), 3 (Stacked) and 4 (Hab block) are built so far")
     materials()
     root = K.assemble("prefab_habitat", PIECES, BUILDERS)
     night = [("NDoor", (1.0, 0.85, 0.6), 90, P(0, -3.4, 2.6)), ("NMast", (1.0, 0.95, 0.85), 200, P(-4.8, -3.5, 4.2))]
-    shots = {"hero": ((12.5, -15.5, 8.5), (0.0, 0.2, 2.0), 32),
+    shots = {"hero": ((9.5, -21.0, 12.0), (-1.0, 2.5, 2.0), 28) if HABBLOCK else ((12.5, -15.5, 8.5), (0.0, 0.2, 2.0), 32),
              "close": ((4.5, -9.0, 3.4), (0.3, -0.8, 1.9), 26),
              "night": ((-8.0, -15.5, 8.0), (0.0, 0.2, 2.0), 32),
              "top": ((0, -0.01, 80), (0, 0, 0), "ortho", 17),
              "back": ((-11.0, 14.0, 8.0), (0.0, 0.5, 2.0), 32),
-             "inside": ((IN_X + 5.0, -13.5, 15.0), (IN_X + 2.0, -0.6, 1.0), 26) if STACKED else ((IN_X + 4.5, -8.0, 13.0), (IN_X + 2.0, 2.0, 1.0), 30) if GARDEN else ((IN_X + 2.5, -7.5, 11.5), (IN_X, 2.2 if TWIN else 0.0, 1.0), 30)}
+             "inside": ((IN_X + 1.0, -17.0, 24.0), (IN_X - 1.0, 2.5, 1.0), 24) if HABBLOCK else ((IN_X + 5.0, -13.5, 15.0), (IN_X + 2.0, -0.6, 1.0), 26) if STACKED else ((IN_X + 4.5, -8.0, 13.0), (IN_X + 2.0, 2.0, 1.0), 30) if GARDEN else ((IN_X + 2.5, -7.5, 11.5), (IN_X, 2.2 if TWIN else 0.0, 1.0), 30)}
 
     def cutaway():   # preview-only: the inside beside the model, with crew figures for scale
         PEOPLE[:] = interior(IN_X)
