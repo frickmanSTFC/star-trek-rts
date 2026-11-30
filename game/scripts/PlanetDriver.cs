@@ -623,6 +623,7 @@ public partial class PlanetDriver : Node3D, ITestHost
         else if (id.StartsWith("sys:")) OnSystemAction(id); // body / ship card buttons (PlanetDriver.System.cs)
         else if (id.StartsWith("civ:")) OnCivAction(id); // the civilization dossier (PlanetDriver.Civ.cs)
         else if (id.StartsWith("site:act:")) OnSiteAction(id); // a space site's card / strip buttons (PlanetDriver.Sites.cs)
+        else if (id == "yard:panel") ToggleGraveyardPanel(); // the derelict field's readout (PlanetDriver.Graveyard.cs)
         else if (id == "space:status") ToggleShipStatus(); // the ship status screen: STATUS on the rail, the HULL chip (PlanetDriver.Sites.cs)
         else if (id.StartsWith("orbit:")) ArmOrbit(id);
         else if (id == "surface") LeaveOrbit();
@@ -746,6 +747,8 @@ public partial class PlanetDriver : Node3D, ITestHost
         AddShipRail(rail, display); // SHIP: the camera follows our ship's model (PlanetDriver.Ship.cs)
         if (_system.State != null && _system.Flagship != null) // the ship status screen (PlanetDriver.Sites.cs)
             rail.Add(new HelmAction("space:status", "U", "STATUS", Colour: _statusScreen.IsOpen ? HelmScreen.Cyan : _status is { Band: >= HullBand.Damaged } ? HelmScreen.Red : null, Tip: "Hull, systems, crew and hold (U)"));
+        if (YardShowing) // the derelict field's readout (PlanetDriver.Graveyard.cs)
+            rail.Add(new HelmAction("yard:panel", "G", "HULKS", Colour: _yardClosed ? null : HelmScreen.Cyan, Tip: "The field's hulks, readings and jobs (G) · 1-6 pick a hulk · S scan"));
         _helm.SetRail(rail);
 
         // Panel and title per display.

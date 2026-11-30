@@ -229,3 +229,45 @@ of the asteroids and storms, so it moves when they are taken away), `SpaceJobTes
 - A field is never "worked out" (Spent): it stays on the plot.
 - Achievements do not hear any of it. The Python pages (`tools/`) were not touched or re-run.
 
+## View side, filled in
+
+Built by the VIEW agent (2026-11-30). Render-only; `dotnet build` green; **not seen in Godot** (list in
+`docs/notes/godot-checks.md`, "Graveyard view").
+
+**Files** (all `game/scripts/`).
+- `HulkModels.cs` (new): `PathOf(maker, band)` = `res://models/space/hulks/<maker>_<band>.glb`; `Build(maker, band, size,
+  out half)` = a new instance and the hull's half extents in metres (the `Size` node's extras, else the mesh box);
+  switches vertex colour as albedo on (soot); a missing file = boxes with the same node names and one warning per file.
+  `Part(model, name)` finds `Aft` / `Fore` / `Mid` / `Debris`.
+- `OrbitView.Graveyard.cs` (new, partial `OrbitView`): `SetGraveyard(GraveyardView? view, int picked, float panelInset)`
+  (the driver calls it every frame), `BeamSurface` / `BeamDeep` / `BeamFocus` colours, `HulkScale` (0.25 drawn units
+  per metre). Hulk places from an FNV hash of site id + index (a golden-angle spiral). Hooks in `OrbitView.Sites.cs`
+  (the scene key, `BuildSiteModel` split out, the camera distance, the ship's spot) and `OrbitView.cs` (`ViewCentre`
+  moves left by half the readout while it shows).
+- `GraveyardPanel.cs` (new): `Show(view, picked, scanProblem, rules, area)`, events `HulkPicked(int)`, `ScanPressed`,
+  `JobPressed(jobId)`, `Closed`; `IsOverUi`, `WidthShown`; shared `ReadingName` / `ReadingColour` / `PassName` /
+  `PassColour` / `BandColour`.
+- `PlanetDriver.Graveyard.cs` (new): reads `GraveyardOf` once per sim tick (and on a `Version` change), feeds the orbit
+  view and the readout, event lines and sounds, the two orders. Hooks in `PlanetDriver.Sites.cs` (`SetupSpace`,
+  `SpaceBlocksMouse`, `UpdateSpace`, `SpaceKey`) and `PlanetDriver.cs` (rail button `yard:panel`).
+- `SpaceOrders.cs`: `HulkScan(sim, player, shipId, siteId, hulk, when)`, `HulkJob(…, hulk, jobId, when)` (problem check
+  first, as the others).
+- `SystemPlot.Sites.cs`: glyph `Graveyard` (the letter G and two plates, rust), `KindWord` "GRAVEYARD", "· n HULKS" on
+  the label once identified.
+- `TestPanel.Space.cs`: "Spawn a derelict field"; with a graveyard picked in the site list: hulk 1–6, "Finish its scan"
+  (`HulkScan`), the five band buttons (`HulkBand`, Value = hulk × 10 + band).
+
+**Keys** (in orbit, at a field, globe displays): G = the readout (also HULKS on the rail), 1–6 = pick a hulk, S = scan
+the picked hulk / stop its scan, Esc = close the readout (after the away-team picker and the status screen).
+
+**As built / differences.**
+- Sizes: the hulks keep their real relation to each other (metres × 0.25); the flagship is drawn 20 long as at every
+  site, so it is larger against them than it is.
+- A field that is not identified yet shows no model (the sim gives no hulk list before that: `GraveyardOf` is null).
+- A lost or towed hulk's model is hidden. One beam shows at a time, by `ActivePass` (the design page overlaps them).
+- Sounds: a new reading = `ui/click` pitched up; a job done and the story = `ui/tutorial_done`; a hulk lost =
+  `ui/error` pitched down. Event lines: one per new reading (more than three at once = one line). Job done, time ran
+  out / hulk lost, the story and the new contact are the sim's ship-log lines, which the feed already shows.
+- "OPEN" lists the capability levels a job needs from `GraveyardRules.Jobs[].Needs`; the hold room a reward takes is
+  only in the sim (it shows in the CANNOT reason).
+- Not built: picking a hulk by clicking it in the 3D view (the list and 1–6 do it).

@@ -38,7 +38,7 @@ public partial class SystemPlot
         public SiteKnowledge Knowledge;
     }
 
-    private enum GlyphKind { Unknown, Wreck, Debris, Rock, Anomaly, Pods, Station, HollowRock, Comet, Probe, Dark }
+    private enum GlyphKind { Unknown, Wreck, Debris, Rock, Anomaly, Pods, Station, HollowRock, Comet, Probe, Dark, Graveyard }
 
     /// <summary>Asteroids by variant (phase 2): common amber, metal brass, ice pale blue, hollow amber with a hole.</summary>
     public static Color AsteroidColour(string variant) => variant switch
@@ -73,7 +73,7 @@ public partial class SystemPlot
     public static Color SiteColour(SiteKind kind, SiteKnowledge knowledge) => knowledge < SiteKnowledge.Identified ? SiteGrey : kind switch
     {
         SiteKind.RogueAsteroid => SiteDanger, // phase 3: a rock on a collision course
-        SiteKind.Derelict or SiteKind.KnownDerelict or SiteKind.Debris or SiteKind.StrandedShip or SiteKind.HiddenShip => SiteRust,
+        SiteKind.Derelict or SiteKind.KnownDerelict or SiteKind.Debris or SiteKind.StrandedShip or SiteKind.HiddenShip or SiteKind.Graveyard => SiteRust,
         SiteKind.Asteroid or SiteKind.RogueAsteroid or SiteKind.Comet => SiteAmber,
         SiteKind.Anomaly or SiteKind.AlienProbe => SiteLavender,
         SiteKind.Lifepods => SiteCyan,
@@ -92,6 +92,7 @@ public partial class SystemPlot
         SiteKind.Anomaly => GlyphKind.Anomaly,
         SiteKind.Lifepods => GlyphKind.Pods,
         SiteKind.Station => GlyphKind.Station,
+        SiteKind.Graveyard => GlyphKind.Graveyard, // a derelict field: the letter G (docs/graveyard-contract.md)
         _ => GlyphKind.Unknown,
     };
 
@@ -104,6 +105,7 @@ public partial class SystemPlot
         SiteKind.HiddenShip => "CONTACT",
         SiteKind.AlienProbe => "PROBE",
         SiteKind.Lifepods => "LIFEPODS",
+        SiteKind.Graveyard => "GRAVEYARD",
         _ => kind.ToString().ToUpperInvariant(),
     };
 
@@ -169,6 +171,7 @@ public partial class SystemPlot
                 var report = sys.SiteReportFor(source.Player, s.Id);
                 var title = report?.Title is { Length: > 0 } t ? t : k < SiteKnowledge.Identified ? "Unknown contact" : s.Name;
                 var text = k < SiteKnowledge.Identified ? $"UNKNOWN · SIZE ~{s.Size}" : $"{title.ToUpperInvariant()} · {KindWord(s.Kind)}";
+                if (s.Kind == SiteKind.Graveyard && sys.GraveyardProgress(source.Player, s.Id) is { } yard) text += $" · {yard.Hulks} HULKS";
                 if (k == SiteKnowledge.Spent) text += " · SPENT";
                 else if (sys.SiteScanShare(source.Player, s.Id) is { } share) text += $" · SCANNING {Mathf.RoundToInt(Mathf.Clamp(share.ToFloat(), 0f, 1f) * 100)} %";
                 else if (sys.SiteWorkProgress(source.Player, s.Id) is { } work) text += $" · {work.Label.ToUpperInvariant()} {Mathf.RoundToInt(Mathf.Clamp(work.Share.ToFloat(), 0f, 1f) * 100)} %";
@@ -426,6 +429,7 @@ public partial class SystemPlot
             GlyphKind.Comet => CometAlpha,
             GlyphKind.Probe => ProbeAlpha, // SystemPlot.Chain.cs
             GlyphKind.Dark => DarkHullAlpha,
+            GlyphKind.Graveyard => GraveyardAlpha,
             _ => p => Mathf.Max(Stroke(Mathf.Abs(p.Length() - 8.5f * k), 2.4f), Mathf.Max(Disc(p, Vector2.Zero, 2.4f * k),
                 Mathf.Max(Stroke(SegmentDistance(p, new Vector2(-8.5f, 0) * k, new Vector2(8.5f, 0) * k), 1.2f), Stroke(SegmentDistance(p, new Vector2(0, -8.5f) * k, new Vector2(0, 8.5f) * k), 1.2f)))),
         };
@@ -512,6 +516,17 @@ public partial class SystemPlot
         var across = Mathf.Abs(q.Dot(new Vector2(-axis.Y, axis.X)));
         var tail = along > 0f && along < 17f * k ? Mathf.Clamp(1f - across / (1.2f * k + along * 0.35f), 0f, 1f) * (1f - along / (17f * k)) : 0f;
         return Mathf.Max(head, tail * 0.85f);
+    }
+
+    /// <summary>A derelict field: the letter G (a ring open at the upper right, with its bar) and two loose plates.</summary>
+    private static float GraveyardAlpha(Vector2 p)
+    {
+        const float k = 2.6f;
+        var gap = p.X > 0f && p.Y < 0f && -p.Y < p.X * 1.3f; // y is down: the upper right, just above the bar
+        var a = gap ? 0f : Stroke(Mathf.Abs(p.Length() - 8f * k), 2.2f);
+        a = Mathf.Max(a, Stroke(SegmentDistance(p, new Vector2(1.5f, 0f) * k, new Vector2(8f, 0f) * k), 2.2f));
+        a = Mathf.Max(a, Disc(p, new Vector2(10.5f, -9f) * k, 1.3f * k) * 0.8f);
+        return Mathf.Max(a, Disc(p, new Vector2(-10f, 9.5f) * k, 1f * k) * 0.8f);
     }
 
     private static float PodsAlpha(Vector2 p)
