@@ -1,0 +1,1846 @@
+{
+ "hauler_scarred": {
+  "design": 5,
+  "band": 1,
+  "tris": 20044,
+  "mb": 0.87,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 27,
+  "size": {
+   "half_width": 26.73,
+   "half_height": 18.27,
+   "half_length": 91.56
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "ctr1",
+   "ctr2",
+   "dark",
+   "eng_glow",
+   "glass",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "navR",
+   "orange",
+   "plasma",
+   "silver",
+   "steel",
+   "tank",
+   "truss",
+   "tungsten",
+   "white",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "hauler_holed": {
+  "design": 5,
+  "band": 2,
+  "tris": 19976,
+  "mb": 0.89,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 24,
+  "size": {
+   "half_width": 26.73,
+   "half_height": 18.27,
+   "half_length": 91.56
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "ctr1",
+   "ctr2",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "orange",
+   "silver",
+   "steel",
+   "tank",
+   "truss",
+   "tungsten",
+   "white",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "hauler_gutted": {
+  "design": 5,
+  "band": 3,
+  "tris": 20005,
+  "mb": 0.89,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 24,
+  "size": {
+   "half_width": 26.73,
+   "half_height": 18.27,
+   "half_length": 91.56
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "ctr1",
+   "ctr2",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "orange",
+   "silver",
+   "steel",
+   "tank",
+   "truss",
+   "tungsten",
+   "white",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "hauler_broken": {
+  "design": 5,
+  "band": 4,
+  "tris": 20315,
+  "mb": 0.97,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Size"
+  ],
+  "meshes": 42,
+  "size": {
+   "half_width": 26.73,
+   "half_height": 21.83,
+   "half_length": 107.4
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "ctr1",
+   "ctr2",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "orange",
+   "silver",
+   "steel",
+   "tank",
+   "truss",
+   "tungsten",
+   "white",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "hauler_wreckage": {
+  "design": 5,
+  "band": 5,
+  "tris": 20358,
+  "mb": 1.02,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Mid",
+   "Size"
+  ],
+  "meshes": 56,
+  "size": {
+   "half_width": 28.26,
+   "half_height": 33.32,
+   "half_length": 98.7
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "ctr1",
+   "ctr2",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "orange",
+   "silver",
+   "steel",
+   "tank",
+   "truss",
+   "tungsten",
+   "white",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "blade_scarred": {
+  "design": 12,
+  "band": 1,
+  "tris": 18850,
+  "mb": 1.29,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 20,
+  "size": {
+   "half_width": 33.33,
+   "half_height": 22.95,
+   "half_length": 93.19
+  },
+  "materials": [
+   "bell",
+   "dark",
+   "glass",
+   "glass_dark",
+   "glow_r",
+   "gold",
+   "grey",
+   "grey_p",
+   "gun",
+   "gun2",
+   "hazard",
+   "navR",
+   "plasma",
+   "steel",
+   "truss",
+   "tungsten",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "blade_holed": {
+  "design": 12,
+  "band": 2,
+  "tris": 18833,
+  "mb": 1.28,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 18,
+  "size": {
+   "half_width": 33.33,
+   "half_height": 22.95,
+   "half_length": 93.19
+  },
+  "materials": [
+   "bell",
+   "black",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "gun",
+   "gun2",
+   "hazard",
+   "steel",
+   "truss",
+   "tungsten",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "blade_gutted": {
+  "design": 12,
+  "band": 3,
+  "tris": 18950,
+  "mb": 1.27,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 18,
+  "size": {
+   "half_width": 33.33,
+   "half_height": 22.95,
+   "half_length": 93.19
+  },
+  "materials": [
+   "bell",
+   "black",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "gun",
+   "gun2",
+   "hazard",
+   "steel",
+   "truss",
+   "tungsten",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "blade_broken": {
+  "design": 12,
+  "band": 4,
+  "tris": 18942,
+  "mb": 1.23,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Size"
+  ],
+  "meshes": 32,
+  "size": {
+   "half_width": 33.33,
+   "half_height": 22.95,
+   "half_length": 104.12
+  },
+  "materials": [
+   "bell",
+   "black",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "gun",
+   "gun2",
+   "hazard",
+   "steel",
+   "truss",
+   "tungsten",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "blade_wreckage": {
+  "design": 12,
+  "band": 5,
+  "tris": 19326,
+  "mb": 1.27,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Mid",
+   "Size"
+  ],
+  "meshes": 48,
+  "size": {
+   "half_width": 40.11,
+   "half_height": 23.51,
+   "half_length": 107.52
+  },
+  "materials": [
+   "bell",
+   "black",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "gun",
+   "gun2",
+   "hazard",
+   "steel",
+   "truss",
+   "tungsten",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "manta_scarred": {
+  "design": 24,
+  "band": 1,
+  "tris": 19951,
+  "mb": 1.19,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 12,
+  "size": {
+   "half_width": 123.39,
+   "half_height": 10.38,
+   "half_length": 121.07
+  },
+  "materials": [
+   "chitin",
+   "chitin2",
+   "dark",
+   "glass_dark",
+   "grey_p",
+   "truss",
+   "tungsten",
+   "vein"
+  ],
+  "problems": []
+ },
+ "manta_holed": {
+  "design": 24,
+  "band": 2,
+  "tris": 19853,
+  "mb": 1.12,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 12,
+  "size": {
+   "half_width": 123.39,
+   "half_height": 10.38,
+   "half_length": 121.07
+  },
+  "materials": [
+   "black",
+   "chitin",
+   "chitin2",
+   "dark",
+   "glass_dark",
+   "grey_p",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "manta_gutted": {
+  "design": 24,
+  "band": 3,
+  "tris": 19843,
+  "mb": 1.11,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 12,
+  "size": {
+   "half_width": 123.39,
+   "half_height": 10.38,
+   "half_length": 121.07
+  },
+  "materials": [
+   "black",
+   "chitin",
+   "chitin2",
+   "dark",
+   "glass_dark",
+   "grey_p",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "manta_broken": {
+  "design": 24,
+  "band": 4,
+  "tris": 19913,
+  "mb": 1.14,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Size"
+  ],
+  "meshes": 22,
+  "size": {
+   "half_width": 123.39,
+   "half_height": 44.66,
+   "half_length": 137.59
+  },
+  "materials": [
+   "black",
+   "chitin",
+   "chitin2",
+   "dark",
+   "glass_dark",
+   "grey_p",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "manta_wreckage": {
+  "design": 24,
+  "band": 5,
+  "tris": 19947,
+  "mb": 1.17,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Mid",
+   "Size"
+  ],
+  "meshes": 32,
+  "size": {
+   "half_width": 107.72,
+   "half_height": 59.74,
+   "half_length": 142.71
+  },
+  "materials": [
+   "black",
+   "chitin",
+   "chitin2",
+   "dark",
+   "glass_dark",
+   "grey_p",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "trader_scarred": {
+  "design": 33,
+  "band": 1,
+  "tris": 19225,
+  "mb": 1.3,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 26,
+  "size": {
+   "half_width": 38.9,
+   "half_height": 20.17,
+   "half_length": 56.3
+  },
+  "materials": [
+   "bell",
+   "cc",
+   "dark",
+   "eng_glow",
+   "glass",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "navR",
+   "orange",
+   "patch_b",
+   "patch_y",
+   "plasma",
+   "rust",
+   "steel",
+   "truss",
+   "tungsten",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "trader_holed": {
+  "design": 33,
+  "band": 2,
+  "tris": 19182,
+  "mb": 1.25,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 23,
+  "size": {
+   "half_width": 38.88,
+   "half_height": 20.28,
+   "half_length": 56.3
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "orange",
+   "patch_b",
+   "patch_y",
+   "rust",
+   "steel",
+   "truss",
+   "tungsten",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "trader_gutted": {
+  "design": 33,
+  "band": 3,
+  "tris": 19200,
+  "mb": 1.24,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 23,
+  "size": {
+   "half_width": 38.88,
+   "half_height": 20.28,
+   "half_length": 56.3
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "orange",
+   "patch_b",
+   "patch_y",
+   "rust",
+   "steel",
+   "truss",
+   "tungsten",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "trader_broken": {
+  "design": 33,
+  "band": 4,
+  "tris": 19657,
+  "mb": 1.26,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Size"
+  ],
+  "meshes": 43,
+  "size": {
+   "half_width": 39.63,
+   "half_height": 21.18,
+   "half_length": 66.93
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "orange",
+   "patch_b",
+   "patch_y",
+   "rust",
+   "steel",
+   "truss",
+   "tungsten",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "trader_wreckage": {
+  "design": 33,
+  "band": 5,
+  "tris": 19942,
+  "mb": 1.3,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Mid",
+   "Size"
+  ],
+  "meshes": 64,
+  "size": {
+   "half_width": 38.14,
+   "half_height": 24.84,
+   "half_length": 70.15
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "orange",
+   "patch_b",
+   "patch_y",
+   "rust",
+   "steel",
+   "truss",
+   "tungsten",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "needle_scarred": {
+  "design": 45,
+  "band": 1,
+  "tris": 16868,
+  "mb": 1.19,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 21,
+  "size": {
+   "half_width": 24.7,
+   "half_height": 24.7,
+   "half_length": 90.0
+  },
+  "materials": [
+   "bell",
+   "chrome",
+   "crimson",
+   "dark",
+   "eng_glow",
+   "glass",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "ivory",
+   "navG",
+   "plasma",
+   "steel",
+   "truss",
+   "tungsten",
+   "white"
+  ],
+  "problems": []
+ },
+ "needle_holed": {
+  "design": 45,
+  "band": 2,
+  "tris": 20003,
+  "mb": 1.27,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 19,
+  "size": {
+   "half_width": 24.7,
+   "half_height": 24.7,
+   "half_length": 90.0
+  },
+  "materials": [
+   "bell",
+   "black",
+   "chrome",
+   "crimson",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "ivory",
+   "steel",
+   "truss",
+   "tungsten",
+   "white"
+  ],
+  "problems": []
+ },
+ "needle_gutted": {
+  "design": 45,
+  "band": 3,
+  "tris": 19990,
+  "mb": 1.21,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 19,
+  "size": {
+   "half_width": 24.7,
+   "half_height": 24.7,
+   "half_length": 90.0
+  },
+  "materials": [
+   "bell",
+   "black",
+   "chrome",
+   "crimson",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "ivory",
+   "steel",
+   "truss",
+   "tungsten",
+   "white"
+  ],
+  "problems": []
+ },
+ "needle_broken": {
+  "design": 45,
+  "band": 4,
+  "tris": 20132,
+  "mb": 1.18,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Size"
+  ],
+  "meshes": 33,
+  "size": {
+   "half_width": 24.39,
+   "half_height": 26.68,
+   "half_length": 99.39
+  },
+  "materials": [
+   "bell",
+   "black",
+   "chrome",
+   "crimson",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "ivory",
+   "steel",
+   "truss",
+   "tungsten",
+   "white"
+  ],
+  "problems": []
+ },
+ "needle_wreckage": {
+  "design": 45,
+  "band": 5,
+  "tris": 20022,
+  "mb": 1.19,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Mid",
+   "Size"
+  ],
+  "meshes": 48,
+  "size": {
+   "half_width": 24.49,
+   "half_height": 25.82,
+   "half_length": 102.74
+  },
+  "materials": [
+   "bell",
+   "black",
+   "chrome",
+   "crimson",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "ivory",
+   "steel",
+   "truss",
+   "tungsten",
+   "white"
+  ],
+  "problems": []
+ },
+ "bubble_scarred": {
+  "design": 51,
+  "band": 1,
+  "tris": 19568,
+  "mb": 1.33,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 25,
+  "size": {
+   "half_width": 28.31,
+   "half_height": 21.14,
+   "half_length": 101.21
+  },
+  "materials": [
+   "bell",
+   "black",
+   "blue",
+   "cc",
+   "dark",
+   "eng_glow",
+   "glass",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "navR",
+   "plasma",
+   "silver",
+   "steel",
+   "truss",
+   "tungsten",
+   "white",
+   "white_m",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "bubble_holed": {
+  "design": 51,
+  "band": 2,
+  "tris": 19644,
+  "mb": 1.25,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 22,
+  "size": {
+   "half_width": 28.31,
+   "half_height": 21.14,
+   "half_length": 101.21
+  },
+  "materials": [
+   "bell",
+   "black",
+   "blue",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "silver",
+   "steel",
+   "truss",
+   "tungsten",
+   "white",
+   "white_m",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "bubble_gutted": {
+  "design": 51,
+  "band": 3,
+  "tris": 19670,
+  "mb": 1.24,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 22,
+  "size": {
+   "half_width": 28.31,
+   "half_height": 21.14,
+   "half_length": 101.21
+  },
+  "materials": [
+   "bell",
+   "black",
+   "blue",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "silver",
+   "steel",
+   "truss",
+   "tungsten",
+   "white",
+   "white_m",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "bubble_broken": {
+  "design": 51,
+  "band": 4,
+  "tris": 19684,
+  "mb": 1.27,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Size"
+  ],
+  "meshes": 40,
+  "size": {
+   "half_width": 28.32,
+   "half_height": 21.14,
+   "half_length": 119.22
+  },
+  "materials": [
+   "bell",
+   "black",
+   "blue",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "silver",
+   "steel",
+   "truss",
+   "tungsten",
+   "white",
+   "white_m",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "bubble_wreckage": {
+  "design": 51,
+  "band": 5,
+  "tris": 19967,
+  "mb": 1.3,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Mid",
+   "Size"
+  ],
+  "meshes": 58,
+  "size": {
+   "half_width": 29.6,
+   "half_height": 27.46,
+   "half_length": 118.72
+  },
+  "materials": [
+   "bell",
+   "black",
+   "blue",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "silver",
+   "steel",
+   "truss",
+   "tungsten",
+   "white",
+   "white_m",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "radial_scarred": {
+  "design": 61,
+  "band": 1,
+  "tris": 19344,
+  "mb": 1.17,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 20,
+  "size": {
+   "half_width": 40.65,
+   "half_height": 40.65,
+   "half_length": 71.94
+  },
+  "materials": [
+   "bell",
+   "bronze",
+   "chitin2",
+   "crimson",
+   "dark",
+   "glass",
+   "glass_dark",
+   "glow_a",
+   "gold",
+   "grey",
+   "grey_p",
+   "ivory",
+   "plasma",
+   "steel",
+   "truss",
+   "tungsten",
+   "verdi"
+  ],
+  "problems": []
+ },
+ "radial_holed": {
+  "design": 61,
+  "band": 2,
+  "tris": 20036,
+  "mb": 1.12,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 18,
+  "size": {
+   "half_width": 40.65,
+   "half_height": 40.65,
+   "half_length": 71.94
+  },
+  "materials": [
+   "bell",
+   "black",
+   "bronze",
+   "chitin2",
+   "crimson",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "ivory",
+   "steel",
+   "truss",
+   "tungsten",
+   "verdi"
+  ],
+  "problems": []
+ },
+ "radial_gutted": {
+  "design": 61,
+  "band": 3,
+  "tris": 19925,
+  "mb": 1.09,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 18,
+  "size": {
+   "half_width": 40.65,
+   "half_height": 40.65,
+   "half_length": 71.94
+  },
+  "materials": [
+   "bell",
+   "black",
+   "bronze",
+   "chitin2",
+   "crimson",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "ivory",
+   "steel",
+   "truss",
+   "tungsten",
+   "verdi"
+  ],
+  "problems": []
+ },
+ "radial_broken": {
+  "design": 61,
+  "band": 4,
+  "tris": 20158,
+  "mb": 1.11,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Size"
+  ],
+  "meshes": 33,
+  "size": {
+   "half_width": 44.08,
+   "half_height": 41.23,
+   "half_length": 83.84
+  },
+  "materials": [
+   "bell",
+   "black",
+   "bronze",
+   "chitin2",
+   "crimson",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "ivory",
+   "steel",
+   "truss",
+   "tungsten",
+   "verdi"
+  ],
+  "problems": []
+ },
+ "radial_wreckage": {
+  "design": 61,
+  "band": 5,
+  "tris": 20411,
+  "mb": 1.17,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Mid",
+   "Size"
+  ],
+  "meshes": 48,
+  "size": {
+   "half_width": 43.21,
+   "half_height": 43.72,
+   "half_length": 81.8
+  },
+  "materials": [
+   "bell",
+   "black",
+   "bronze",
+   "chitin2",
+   "crimson",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "ivory",
+   "steel",
+   "truss",
+   "tungsten",
+   "verdi"
+  ],
+  "problems": []
+ },
+ "lattice_scarred": {
+  "design": 73,
+  "band": 1,
+  "tris": 18500,
+  "mb": 1.31,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 27,
+  "size": {
+   "half_width": 24.1,
+   "half_height": 15.32,
+   "half_length": 65.43
+  },
+  "materials": [
+   "bell",
+   "cc",
+   "dark",
+   "eng_glow",
+   "glass",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "hazard",
+   "iron",
+   "lamp",
+   "navR",
+   "orange",
+   "plasma",
+   "radw",
+   "rust",
+   "silver",
+   "steel",
+   "tank",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "lattice_holed": {
+  "design": 73,
+  "band": 2,
+  "tris": 18376,
+  "mb": 1.31,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 23,
+  "size": {
+   "half_width": 24.1,
+   "half_height": 15.32,
+   "half_length": 65.43
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "hazard",
+   "iron",
+   "orange",
+   "radw",
+   "rust",
+   "silver",
+   "steel",
+   "tank",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "lattice_gutted": {
+  "design": 73,
+  "band": 3,
+  "tris": 20009,
+  "mb": 1.34,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 23,
+  "size": {
+   "half_width": 24.1,
+   "half_height": 15.32,
+   "half_length": 65.43
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "hazard",
+   "iron",
+   "orange",
+   "radw",
+   "rust",
+   "silver",
+   "steel",
+   "tank",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "lattice_broken": {
+  "design": 73,
+  "band": 4,
+  "tris": 20053,
+  "mb": 1.39,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Size"
+  ],
+  "meshes": 38,
+  "size": {
+   "half_width": 24.1,
+   "half_height": 17.39,
+   "half_length": 72.63
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "hazard",
+   "iron",
+   "orange",
+   "radw",
+   "rust",
+   "silver",
+   "steel",
+   "tank",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "lattice_wreckage": {
+  "design": 73,
+  "band": 5,
+  "tris": 20220,
+  "mb": 1.34,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Mid",
+   "Size"
+  ],
+  "meshes": 50,
+  "size": {
+   "half_width": 27.84,
+   "half_height": 25.67,
+   "half_length": 83.88
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "hazard",
+   "iron",
+   "orange",
+   "radw",
+   "rust",
+   "silver",
+   "steel",
+   "tank",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "ark_scarred": {
+  "design": 87,
+  "band": 1,
+  "tris": 17610,
+  "mb": 1.15,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 24,
+  "size": {
+   "half_width": 63.89,
+   "half_height": 63.89,
+   "half_length": 128.62
+  },
+  "materials": [
+   "bell",
+   "cc",
+   "dark",
+   "eng_glow",
+   "glass",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "plasma",
+   "radw",
+   "silver",
+   "steel",
+   "tank",
+   "teal",
+   "truss",
+   "tungsten",
+   "white",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "ark_holed": {
+  "design": 87,
+  "band": 2,
+  "tris": 17600,
+  "mb": 1.12,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 23,
+  "size": {
+   "half_width": 63.89,
+   "half_height": 63.89,
+   "half_length": 128.62
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "ivory",
+   "radw",
+   "silver",
+   "steel",
+   "tank",
+   "teal",
+   "truss",
+   "tungsten",
+   "white",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "ark_gutted": {
+  "design": 87,
+  "band": 3,
+  "tris": 17507,
+  "mb": 1.09,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 23,
+  "size": {
+   "half_width": 63.89,
+   "half_height": 63.89,
+   "half_length": 128.62
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "ivory",
+   "radw",
+   "silver",
+   "steel",
+   "tank",
+   "teal",
+   "truss",
+   "tungsten",
+   "white",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "ark_broken": {
+  "design": 87,
+  "band": 4,
+  "tris": 18246,
+  "mb": 1.15,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Size"
+  ],
+  "meshes": 39,
+  "size": {
+   "half_width": 67.61,
+   "half_height": 64.14,
+   "half_length": 147.32
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "ivory",
+   "radw",
+   "silver",
+   "steel",
+   "tank",
+   "teal",
+   "truss",
+   "tungsten",
+   "white",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "ark_wreckage": {
+  "design": 87,
+  "band": 5,
+  "tris": 18881,
+  "mb": 1.21,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Mid",
+   "Size"
+  ],
+  "meshes": 58,
+  "size": {
+   "half_width": 72.24,
+   "half_height": 68.42,
+   "half_length": 142.96
+  },
+  "materials": [
+   "bell",
+   "black",
+   "cc",
+   "dark",
+   "glass_dark",
+   "gold",
+   "grey",
+   "grey_p",
+   "iron",
+   "ivory",
+   "radw",
+   "silver",
+   "steel",
+   "tank",
+   "teal",
+   "truss",
+   "tungsten",
+   "white",
+   "white_s"
+  ],
+  "problems": []
+ },
+ "shard_scarred": {
+  "design": 93,
+  "band": 1,
+  "tris": 13022,
+  "mb": 1.0,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 11,
+  "size": {
+   "half_width": 39.41,
+   "half_height": 44.39,
+   "half_length": 119.47
+  },
+  "materials": [
+   "amberc2",
+   "ameth",
+   "facet",
+   "grey_p",
+   "ice2",
+   "obsid",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "shard_holed": {
+  "design": 93,
+  "band": 2,
+  "tris": 20111,
+  "mb": 1.24,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 12,
+  "size": {
+   "half_width": 39.41,
+   "half_height": 44.39,
+   "half_length": 119.47
+  },
+  "materials": [
+   "amberc2",
+   "dark",
+   "facet",
+   "grey_p",
+   "ice2",
+   "obsid",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "shard_gutted": {
+  "design": 93,
+  "band": 3,
+  "tris": 20083,
+  "mb": 1.17,
+  "nodes": [
+   "Debris",
+   "Hulk",
+   "Hull",
+   "Size"
+  ],
+  "meshes": 12,
+  "size": {
+   "half_width": 39.41,
+   "half_height": 44.39,
+   "half_length": 119.47
+  },
+  "materials": [
+   "amberc2",
+   "dark",
+   "facet",
+   "grey_p",
+   "ice2",
+   "obsid",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "shard_broken": {
+  "design": 93,
+  "band": 4,
+  "tris": 20201,
+  "mb": 1.15,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Size"
+  ],
+  "meshes": 24,
+  "size": {
+   "half_width": 59.26,
+   "half_height": 47.75,
+   "half_length": 129.46
+  },
+  "materials": [
+   "amberc2",
+   "dark",
+   "facet",
+   "grey_p",
+   "ice2",
+   "obsid",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ },
+ "shard_wreckage": {
+  "design": 93,
+  "band": 5,
+  "tris": 20194,
+  "mb": 1.18,
+  "nodes": [
+   "Aft",
+   "Debris",
+   "Fore",
+   "Hulk",
+   "Mid",
+   "Size"
+  ],
+  "meshes": 32,
+  "size": {
+   "half_width": 53.73,
+   "half_height": 46.59,
+   "half_length": 139.89
+  },
+  "materials": [
+   "amberc2",
+   "dark",
+   "facet",
+   "grey_p",
+   "ice2",
+   "obsid",
+   "truss",
+   "tungsten"
+  ],
+  "problems": []
+ }
+}
