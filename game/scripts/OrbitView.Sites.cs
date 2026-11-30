@@ -51,7 +51,8 @@ public partial class OrbitView
             return;
         }
         var knowledge = _source.State!.SiteKnowledgeOf(_localPlayer, site.Id);
-        var key = $"{site.Id}|{site.Kind}|{site.Variant}|{knowledge == SiteKnowledge.Spent}";
+        var yard = GraveyardShown(site); // an identified derelict field: its hulks instead of one model (OrbitView.Graveyard.cs)
+        var key = $"{site.Id}|{site.Kind}|{site.Variant}|{yard}|{knowledge == SiteKnowledge.Spent}";
         if (key != _siteKey) BuildSiteScene(site, key);
         if (!_siteMode || _siteScene == null) return;
 
@@ -70,8 +71,10 @@ public partial class OrbitView
         for (var i = 0; i < _siteBeacons.Count; i++)
             if (IsInstanceValid(_siteBeacons[i])) _siteBeacons[i].Visible = lit;
 
+        if (yard) UpdateGraveyard(delta);
+
         // The camera: the display's own angle, closer in, on the site.
-        var d = cameraDistance * SiteZoom;
+        var d = cameraDistance * SiteZoom * (yard ? _yardZoom : 1f);
         _camera.Position = new Vector3(0f, Mathf.Sin(_elevation), Mathf.Cos(_elevation)) * d;
         _camera.LookAt(Vector3.Zero, Vector3.Up);
         FrameViewRect(d);
@@ -85,7 +88,7 @@ public partial class OrbitView
         if (_shipHolder != null && _shipModel != null)
         {
             _shipHolder.Visible = true;
-            var local = new Transform3D(new Basis(Vector3.Up, 0.5f), SiteShipSpot(site, delta)); // OrbitView.Events.cs: a storm's ring
+            var local = yard ? GraveyardShipSpot() : new Transform3D(new Basis(Vector3.Up, 0.5f), SiteShipSpot(site, delta)); // OrbitView.Events.cs: a storm's ring
             var t = _siteScene.GlobalTransform * local;
             _shipHolder.GlobalTransform = new Transform3D(t.Basis.Orthonormalized().Scaled(Vector3.One * (SiteShipLength / ShipDrawLength)), t.Origin);
             if (_shipFill != null)
@@ -126,6 +129,7 @@ public partial class OrbitView
         _siteTumblers.Clear();
         _siteRings.Clear();
         _siteBeacons.Clear();
+        ClearGraveyard(); // OrbitView.Graveyard.cs
         ClearSiteWork(); // OrbitView.Mining.cs
         ClearEventFx(); // OrbitView.Events.cs
         ClearChainFx(); // OrbitView.Chain.cs
@@ -138,28 +142,8 @@ public partial class OrbitView
         _siteScene = new Node3D { Name = "SiteScene", Visible = _siteMode };
         AddChild(_siteScene);
 
-        var model = SiteModels.Build(site.Kind, site.Variant, site.Seed, site.Kind == SiteKind.Lifepods ? site.PodCount : -1);
-        var box = SiteModels.Bounds(model);
-        var size = Mathf.Max(1f, Mathf.Max(box.Size.X, Mathf.Max(box.Size.Y, box.Size.Z)));
-        var holder = new Node3D { Name = "Model", Scale = Vector3.One * (SiteDrawSize / size) };
-        model.Position = -box.GetCenter();
-        holder.AddChild(model);
-        _siteScene.AddChild(holder);
-        _siteModel = model;
-        var spent = key.EndsWith("|True");
-        CollectSiteParts(model, spent);
-
-        // The whole site tumbles a little (a station holds still); pieces with their own tumble turn on their own.
-        var rng = new RandomNumberGenerator { Seed = site.Seed == 0 ? 7UL : site.Seed };
-        foreach (var child in model.GetChildren())
-        {
-            if (child is not Node3D n || !n.HasMeta(SiteModels.TumbleMeta)) continue;
-            var rate = (float)n.GetMeta(SiteModels.TumbleMeta);
-            if (rate <= 0f) continue;
-            var axis = new Vector3(rng.RandfRange(-1f, 1f), rng.RandfRange(-1f, 1f), rng.RandfRange(-1f, 1f));
-            if (axis.LengthSquared() < 0.01f) axis = Vector3.Up;
-            _siteTumblers.Add((n, axis.Normalized(), rate, n.Basis));
-        }
+        if (GraveyardShown(site)) BuildGraveyard(site); // OrbitView.Graveyard.cs
+        else if (site.Kind != SiteKind.Graveyard) BuildSiteModel(site, key.EndsWith("|True")); // a field not identified yet shows nothing
 
         // One far body: the known body nearest the site on the plot, in its direction.
         var at = new Vector2(site.Position.X.ToFloat(), site.Position.Y.ToFloat());
@@ -187,6 +171,32 @@ public partial class OrbitView
                 MaterialOverride = new StandardMaterial3D { AlbedoColor = colour, Roughness = 0.95f, EmissionEnabled = true, Emission = colour, EmissionEnergyMultiplier = 0.04f },
             };
             _siteScene.AddChild(_siteFarBody);
+        }
+    }
+
+    /// <summary>The site's one model, fitted to SiteDrawSize, and its tumbling pieces.</summary>
+    private void BuildSiteModel(SpaceSite site, bool spent)
+    {
+        var model = SiteModels.Build(site.Kind, site.Variant, site.Seed, site.Kind == SiteKind.Lifepods ? site.PodCount : -1);
+        var box = SiteModels.Bounds(model);
+        var size = Mathf.Max(1f, Mathf.Max(box.Size.X, Mathf.Max(box.Size.Y, box.Size.Z)));
+        var holder = new Node3D { Name = "Model", Scale = Vector3.One * (SiteDrawSize / size) };
+        model.Position = -box.GetCenter();
+        holder.AddChild(model);
+        _siteScene!.AddChild(holder);
+        _siteModel = model;
+        CollectSiteParts(model, spent);
+
+        // The whole site tumbles a little (a station holds still); pieces with their own tumble turn on their own.
+        var rng = new RandomNumberGenerator { Seed = site.Seed == 0 ? 7UL : site.Seed };
+        foreach (var child in model.GetChildren())
+        {
+            if (child is not Node3D n || !n.HasMeta(SiteModels.TumbleMeta)) continue;
+            var rate = (float)n.GetMeta(SiteModels.TumbleMeta);
+            if (rate <= 0f) continue;
+            var axis = new Vector3(rng.RandfRange(-1f, 1f), rng.RandfRange(-1f, 1f), rng.RandfRange(-1f, 1f));
+            if (axis.LengthSquared() < 0.01f) axis = Vector3.Up;
+            _siteTumblers.Add((n, axis.Normalized(), rate, n.Basis));
         }
     }
 

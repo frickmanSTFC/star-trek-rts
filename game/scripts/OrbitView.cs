@@ -1418,7 +1418,8 @@ public partial class OrbitView : Node3D
         {
             var size = ViewportSize();
             if (_viewRect is not { } r || _viewScreen.X <= 0f || _viewScreen.Y <= 0f) return size / 2f;
-            return r.GetCenter() / _viewScreen * size;
+            var centre = r.GetCenter() / _viewScreen * size;
+            return _siteMode && _yardInset > 0f ? centre - new Vector2(_yardInset * 0.5f, 0f) : centre; // the graveyard readout covers the right (OrbitView.Graveyard.cs)
         }
     }
 

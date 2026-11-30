@@ -20,6 +20,7 @@ public partial class TestPanel
     private int _spaceSite;
     private string _spaceItem = "patch_kit";
     private int _spaceCount = 1;
+    private int _spaceHulk;
 
     /// <summary>Switch to the SPACE tab (the driver opens the panel there in orbit).</summary>
     public void ShowSpaceTab() => ShowTab(Array.IndexOf(TabNames, "SPACE"));
@@ -71,6 +72,9 @@ public partial class TestPanel
             Apply($"space: spawned a {kind} site", new DebugCommand[] { SpaceCommand(DebugSpaceField.SpawnSite, kind, _spaceVariant) }, null);
         }, 0, 34));
 
+        _content.AddChild(MakeButton("Spawn a derelict field (graveyard) next to the flagship", Green, () =>
+            Apply("space: spawned a derelict field", new DebugCommand[] { SpaceCommand(DebugSpaceField.SpawnSite, "graveyard", -1) }, null), 0, 30));
+
         // ---- events (phase 3): each arrives now, as the system's clock would bring it (placed by its own hash, announced)
         _content.AddChild(Section("EVENTS"));
         var clock = Wrapped("", 12, Soft);
@@ -110,6 +114,22 @@ public partial class TestPanel
             siteGrid.AddChild(MakeButton("Remove", Red, () =>
                 Apply($"space: removed {picked}", new DebugCommand[] { SpaceCommand(DebugSpaceField.RemoveSite, picked, 0) }, null), 0, 34));
             _content.AddChild(siteGrid);
+            if (sites[_spaceSite].Kind == SiteKind.Graveyard)
+            {
+                // Graveyard (docs/graveyard-contract.md): finish a hulk's scan, set a hulk's damage band (its readings and jobs are rolled again)
+                var hulkRow = Row();
+                hulkRow.AddChild(MakeOption(new[] { "hulk 1", "hulk 2", "hulk 3", "hulk 4", "hulk 5", "hulk 6" }, _spaceHulk, i => _spaceHulk = i));
+                var finishScan = MakeButton("Finish its scan", Blue, () =>
+                    Apply($"space: scanned hulk {_spaceHulk + 1} of {picked}", new DebugCommand[] { SpaceCommand(DebugSpaceField.HulkScan, picked, _spaceHulk) }, null), 0, 30);
+                finishScan.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+                hulkRow.AddChild(finishScan);
+                _content.AddChild(hulkRow);
+                var bands = Grid(5);
+                foreach (var band in Enum.GetValues<HulkBand>())
+                    bands.AddChild(MakeButton(band.ToString(), band <= HulkBand.Holed ? Green : band <= HulkBand.Broken ? Yellow : Red, () =>
+                        Apply($"space: hulk {_spaceHulk + 1} of {picked} is {band.ToString().ToLowerInvariant()}", new DebugCommand[] { SpaceCommand(DebugSpaceField.HulkBand, picked, _spaceHulk * 10 + (int)band) }, null), 0, 30));
+                _content.AddChild(bands);
+            }
         }
 
         // ---- hull

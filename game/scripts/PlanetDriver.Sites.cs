@@ -56,12 +56,13 @@ public partial class PlanetDriver
         _awayPanel.Cancel += () => _pickSite = null;
         _awayPanel.ChoicePicked += OnAwayChoice;
         _awayPanel.Dismissed += () => _awayDismissed = AwayKey(_sim.System?.AwayTeamOf(LocalPlayer));
+        SetupGraveyard(layer); // the derelict field's readout, under the status screen (PlanetDriver.Graveyard.cs)
         _statusScreen = new ShipStatusScreen { Name = "ShipStatus" };
         layer.AddChild(_statusScreen);
         _statusScreen.ActionPicked += OnStatusAction;
     }
 
-    private bool SpaceBlocksMouse(Vector2 mouse) => _awayPanel.IsOverUi(mouse) || _statusScreen.IsOverUi(mouse);
+    private bool SpaceBlocksMouse(Vector2 mouse) => _awayPanel.IsOverUi(mouse) || _statusScreen.IsOverUi(mouse) || _yardPanel.IsOverUi(mouse);
 
     private SystemShip? Flagship => _system.Flagship;
 
@@ -105,6 +106,7 @@ public partial class PlanetDriver
             UpdateHullChip();
         }
         UpdateAwayPanel(sys);
+        UpdateGraveyard(sys); // PlanetDriver.Graveyard.cs: the field's view to the orbit view and the readout
         if (!_inOrbit && _statusScreen.IsOpen) _statusScreen.Close();
         if (_statusScreen.IsOpen && (_spacePollAt == _clock || _statusPage == null)) _statusPage = _status == null ? null : StatusPage(_status);
         _statusScreen.Show(_statusPage, _helm.OpenRect);
@@ -778,7 +780,7 @@ public partial class PlanetDriver
             ToggleShipStatus();
             return true;
         }
-        if (key.Keycode != Key.Escape) return false;
+        if (key.Keycode != Key.Escape) return GraveyardKey(key); // G, 1-6, S at a derelict field (PlanetDriver.Graveyard.cs)
         if (_pickSite != null)
         {
             _pickSite = null;
@@ -789,6 +791,6 @@ public partial class PlanetDriver
             _statusScreen.Close();
             return true;
         }
-        return false;
+        return GraveyardKey(key); // Esc closes the field's readout
     }
 }

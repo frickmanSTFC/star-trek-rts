@@ -63,6 +63,24 @@ public static class SpaceOrders
         return null;
     }
 
+    /// <summary>Graveyard (docs/graveyard-contract.md): scan a hulk, or stop the scan running on it.</summary>
+    public static string? HulkScan(Simulation sim, int player, int shipId, string siteId, int hulk, long when)
+    {
+        if (sim.System is not { } sys) return NoSystem;
+        if (sys.HulkScanProblem(player, siteId, hulk) is { } why) return why;
+        sim.Schedule(when, new HulkScanCommand(player, shipId, siteId, hulk));
+        return null;
+    }
+
+    /// <summary>Graveyard: start a hulk's job, or call the running one off.</summary>
+    public static string? HulkJob(Simulation sim, int player, int shipId, string siteId, int hulk, string jobId, long when)
+    {
+        if (sim.System is not { } sys) return NoSystem;
+        if (sys.HulkJobProblem(player, siteId, hulk, jobId) is { } why) return why;
+        sim.Schedule(when, new HulkJobCommand(player, shipId, siteId, hulk, jobId));
+        return null;
+    }
+
     /// <param name="action">"sell", "drop", "jettison" or "hire".</param>
     public static string? Hold(Simulation sim, int player, int shipId, string action, string item, int count, long when)
     {
