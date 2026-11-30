@@ -13,8 +13,8 @@ namespace FinalFrontier.Sim.Space;
 // Everything here is hashed (AddSpaceJobsToHash), in system games only.
 
 /// <summary>What a space site is. Phase 1: Station, Derelict, KnownDerelict, Debris. Phase 2: Asteroid. Phase 3:
-/// RogueAsteroid, Comet, Lifepods, StrandedShip. Chain-only (phase 4): HiddenShip, AlienProbe.</summary>
-public enum SiteKind { Station, Derelict, KnownDerelict, Debris, Asteroid, RogueAsteroid, Anomaly, Comet, Lifepods, StrandedShip, HiddenShip, AlienProbe }
+/// RogueAsteroid, Comet, Lifepods, StrandedShip. Chain-only (phase 4): HiddenShip, AlienProbe. Graveyard: a derelict field of several hulks (Graveyard.cs).</summary>
+public enum SiteKind { Station, Derelict, KnownDerelict, Debris, Asteroid, RogueAsteroid, Anomaly, Comet, Lifepods, StrandedShip, HiddenShip, AlienProbe, Graveyard }
 
 /// <summary>What a player knows of a site: Detected = a grey contact with a rough size; Identified = scanned (kind,
 /// hazards, contents); Spent = worked out (greyed, drifts off after a while).</summary>
@@ -279,6 +279,7 @@ public sealed partial class StarSystemState
         }
         InitAsteroids(data, r); // Mining.cs: after the others, on their own salt (the others stay where they were)
         InitSpaceEvents(r); // SpaceEvents.cs: anomalies (after the asteroids, their own salt) and the event clock
+        InitGraveyard(r); // Graveyard.cs: last, on its own salt and site number (the others stay exactly as they were)
     }
 
     /// <summary>A free spot between the orbits: tries angles and distances (by the hash) until one is clear of every body
@@ -306,9 +307,9 @@ public sealed partial class StarSystemState
         return true;
     }
 
-    private SpaceSite AddSite(SiteKind kind, string variant, string? name, FixVec2 at, int size, long tick)
+    private SpaceSite AddSite(SiteKind kind, string variant, string? name, FixVec2 at, int size, long tick, int number = 0)
     {
-        var number = _nextSiteId++;
+        if (number <= 0) number = _nextSiteId++; // a number of its own: the graveyard rolled with the system (Graveyard.cs)
         var id = $"s{number}";
         var def = SiteRules?.Kind(kind);
         var site = new SpaceSite
@@ -318,6 +319,7 @@ public sealed partial class StarSystemState
             Seed = SystemGenerator.H(Seed, SiteContentSalt, number),
         };
         _sites.Add(site);
+        if (kind == SiteKind.Graveyard) AddYard(site); // Graveyard.cs: its hulks
         if (kind == SiteKind.Station) // the station is on every chart from the start
             for (var p = 0; p < _status.Count; p++)
                 SetKnowledge(p, id, SiteKnowledge.Identified);
@@ -596,6 +598,9 @@ public sealed partial class StarSystemState
             case SiteKind.HiddenShip:
             case SiteKind.AlienProbe:
                 ChainRows(player, site, r, rows); // SpaceChainSites.cs
+                break;
+            case SiteKind.Graveyard:
+                GraveyardRows(player, site, rows); // Graveyard.cs
                 break;
         }
         if (def?.Tow != null && site.Kind != SiteKind.Asteroid)
@@ -911,6 +916,12 @@ public sealed partial class StarSystemState
             case ShipHoldCommand hold:
                 ApplyHold(sim, hold); // ShipStatus.cs
                 return;
+            case HulkScanCommand hulkScan:
+                ApplyHulkScan(sim, hulkScan); // Graveyard.cs
+                return;
+            case HulkJobCommand hulkJob:
+                ApplyHulkJob(sim, hulkJob); // Graveyard.cs
+                return;
         }
     }
 
@@ -1000,6 +1011,7 @@ public sealed partial class StarSystemState
     private void LeaveSite(Simulation sim, SystemShip ship, string why)
     {
         if (ship.AtSite is not { } id || Status(ship.Owner) is not { } st) return;
+        StopHulkRuns(ship.Owner, st, id, why); // Graveyard.cs: a hulk scan keeps its progress, a hulk job loses it
         if (st.Work is { } w && w.Site == id)
         {
             if (w.Action != "sweep") ShipLog(ship.Owner, $"{WorkText(w.Action)} called off: {why}", "warn");
@@ -1029,6 +1041,7 @@ public sealed partial class StarSystemState
         StepTows(sim); // Towing.cs: towed sites follow their ships
         StepProbes(sim); // SpaceChainSites.cs: an alien probe follows its player's flagship
         StepSpaceEvents(sim); // SpaceEvents.cs: the event clock, moving sites, impacts, air, escorts
+        StepYards(sim); // Graveyard.cs: hulk job timers
         for (var i = _sites.Count - 1; i >= 0; i--)
         {
             var s = _sites[i];
@@ -1043,6 +1056,7 @@ public sealed partial class StarSystemState
             StepScan(sim, p, st);
             StepWork(sim, p, st);
             StepReactors(sim, p, st);
+            StepHulkRuns(sim, p, st); // Graveyard.cs
             StepAwayTeam(sim, p, st); // AwayTeam.cs
         }
     }
@@ -1271,6 +1285,9 @@ public sealed partial class StarSystemState
             case DebugSpaceField.HoldItem:
                 if (!KnownHoldItem(command.Id)) return $"no hold item '{command.Id}' (patch_kit, medical, salvage:<id>, survivors:<division>)";
                 return command.Value is < 0 or > 1000 ? "0..1000" : null;
+            case DebugSpaceField.HulkScan:
+            case DebugSpaceField.HulkBand:
+                return DebugHulkProblem(p, command); // Graveyard.cs
             case DebugSpaceField.FinishAwayTeam:
                 if (st.Away is not { Done: false } away) return "no away team out";
                 var table = AwayTableAt(away.Site);
@@ -1338,6 +1355,10 @@ public sealed partial class StarSystemState
             case DebugSpaceField.FinishAwayTeam:
                 FinishAwayTeam(sim, p, command.Value); // AwayTeam.cs
                 return;
+            case DebugSpaceField.HulkScan:
+            case DebugSpaceField.HulkBand:
+                ApplyDebugHulk(sim, p, command); // Graveyard.cs
+                return;
         }
     }
 
@@ -1357,5 +1378,6 @@ public sealed partial class StarSystemState
             st?.AddToHash(ref h);
         }
         AddEventsToHash(ref h); // SpaceEvents.cs
+        AddGraveyardsToHash(ref h); // Graveyard.cs (only in a system with a graveyard)
     }
 }

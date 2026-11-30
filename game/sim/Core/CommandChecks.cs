@@ -64,6 +64,8 @@ public static class CommandChecks
             case AwayTeamChoiceCommand c: return Id(c.SiteId);
             case ShipRepairCommand c: return Id(c.Action);
             case ShipHoldCommand c: return Id(c.Action) ?? Id(c.Item);
+            case HulkScanCommand c: return Id(c.SiteId);
+            case HulkJobCommand c: return Id(c.SiteId) ?? Id(c.JobId);
             case DebugSpaceCommand c: return !Enum.IsDefined(c.Field) ? "unknown field" : c.Id == null ? null : Id(c.Id);
             case DebugCivCommand c: return Enum.IsDefined(c.Field) ? Id(c.BodyId) : "unknown field";
             case DebugUnitCommand c: return Enum.IsDefined(c.Field) ? null : "unknown field";
@@ -168,6 +170,8 @@ public static class CommandHash
         AwayTeamChoiceCommand => 44,
         ShipRepairCommand => 45,
         ShipHoldCommand => 46,
+        HulkScanCommand => 47,
+        HulkJobCommand => 48,
         // Test panel.
         DebugUnitCommand => 101,
         DebugMoveUnitCommand => 102,
@@ -233,6 +237,8 @@ public static class CommandHash
             case AwayTeamChoiceCommand c: Text(ref h, c.SiteId); h.Add(c.Choice); break;
             case ShipRepairCommand c: h.Add(c.ShipId); Text(ref h, c.Action); break;
             case ShipHoldCommand c: h.Add(c.ShipId); Text(ref h, c.Action); Text(ref h, c.Item); h.Add(c.Count); break;
+            case HulkScanCommand c: h.Add(c.ShipId); Text(ref h, c.SiteId); h.Add(c.Hulk); break;
+            case HulkJobCommand c: h.Add(c.ShipId); Text(ref h, c.SiteId); h.Add(c.Hulk); Text(ref h, c.JobId); break;
             case DebugSpaceCommand c: h.Add(c.Target); h.Add((int)c.Field); Text(ref h, c.Id); h.Add(c.Value); break;
             case FabricateCommand c: h.Add(c.StructureId); Text(ref h, c.RecipeId); h.Add(c.Count); break;
             case CancelFabricateCommand c: h.Add(c.StructureId); h.Add(c.OrderId); break;

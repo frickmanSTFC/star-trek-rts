@@ -820,7 +820,7 @@ public sealed partial class StarSystemState
                 ApplyContact(sim, command); // Contact.cs
                 return;
             case SiteCourseCommand or SiteScanCommand or SiteWorkCommand or AwayTeamCommand or AwayTeamChoiceCommand
-                or ShipRepairCommand or ShipHoldCommand:
+                or ShipRepairCommand or ShipHoldCommand or HulkScanCommand or HulkJobCommand:
                 ApplySpaceJobs(sim, command); // SpaceSites.cs
                 return;
         }

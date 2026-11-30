@@ -68,6 +68,10 @@ public sealed partial class MissionBook
                 if (EventLost(sys, p, run, child) is { } why) return why;
             return null;
         }
+        if (c.Kind == "graveyard") // the Graveyard: too few log pieces left (hulks lost, towed away, read by another ship)
+            return c.F("state") is "pieces" or "story" && SiteRef(run, c.F("site")) is { } field && sys.GraveyardProgress(p, field) is { } gp
+                && gp.PiecesInReach < (c.F("state") == "pieces" ? c.I("count", gp.PiecesNeeded) : gp.PiecesNeeded)
+                ? "too few logs are left in the field" : null;
         if (c.Kind != "space_site" || c.F("bind") != null || SiteRef(run, c.F("site")) is not { } id) return null;
         return c.F("state") is { } state && EventStates.Contains(state) ? sys.SiteStateLost(p, id, state, c.I("count", 1)) : null;
     }
@@ -81,7 +85,7 @@ public sealed partial class MissionBook
     /// <summary>The space-job conditions, or null when the kind isn't one (then the space chains' run).</summary>
     private MissionEval? SpaceJobCheck(int p, MissionRun? run, int obj, MissionCondDef c, List<Binding>? bind)
     {
-        if (c.Kind is not ("space_site" or "hull" or "crew" or "hold" or "space_tally")) return null;
+        if (c.Kind is not ("space_site" or "hull" or "crew" or "hold" or "space_tally" or "graveyard")) return null;
         if (Sys is not { } sys) return MissionEval.No;
         switch (c.Kind)
         {
@@ -102,6 +106,16 @@ public sealed partial class MissionBook
                     return MissionEval.Of(BodyRef(run, c.F("body")) is { } body && sys.SiteWork(p, id) is { } dw
                         && (dw.Delivered == body || (dw.Towing && sys.FlagshipOf(p)?.AtBody == body)));
                 return MissionEval.Of(SiteState(sys, p, id, state));
+            }
+            case "graveyard":
+            {
+                if (SiteRef(run, c.F("site")) is not { } id || sys.GraveyardProgress(p, id) is not { } gp) return MissionEval.No;
+                return c.F("state") switch
+                {
+                    "scanned" => MissionEval.Count(gp.Scanned, c.I("count", gp.Hulks)),
+                    "pieces" => MissionEval.Count(gp.Pieces, c.I("count", gp.PiecesNeeded)),
+                    _ => MissionEval.Of(gp.Story),
+                };
             }
             case "hull":
             {

@@ -80,6 +80,8 @@ public sealed partial class GameData
         ["hull"] = new[] { "below", "at_least" },
         ["crew"] = new[] { "division", "at_least", "below" },
         ["hold"] = new[] { "item", "count" },
+        // The Graveyard (docs/graveyard-contract.md): a derelict field bound as a site.
+        ["graveyard"] = new[] { "site", "state", "count" },
     };
 
     /// <summary>space_site states: detected / identified (what the player knows), at (the flagship holds there),
@@ -95,6 +97,11 @@ public sealed partial class GameData
     /// <summary>space_tally key prefixes: sold (ore or salvage sold: sold:ore, sold:ore:deuterium), drop (ore dropped at the
     /// colony or a trade partner's world), mined (ore mined: mined:ore:…), tow (tows delivered: tow:station, tow:colony).</summary>
     public static readonly IReadOnlyList<string> MissionTallyKinds = new[] { "sold", "drop", "mined", "tow" };
+
+    /// <summary>graveyard states: scanned (hulks of the field the player has scanned; count, or all of them), pieces (log
+    /// pieces held; count, or the story's), story (the player knows what happened there). An active job fails when too
+    /// few pieces are left in the field.</summary>
+    public static readonly IReadOnlyList<string> MissionGraveyardStates = new[] { "scanned", "pieces", "story" };
 
     /// <summary>bind_site picks: nearest (to the flagship) or random (by the hash) of the sites of that kind the player knows.</summary>
     public static readonly IReadOnlyList<string> MissionSitePicks = new[] { "nearest", "random" };
@@ -773,6 +780,11 @@ public sealed partial class GameData
                 break;
             case "hold":
                 if (!ValidHoldItem(c.F("item"))) problems.Add($"{cw}: item '{c.F("item")}' is not patch_kit, medical, salvage:<id>, ore, ore:<id> or survivors.");
+                break;
+            case "graveyard":
+                CheckSpaceRef(c.F("site"), SiteRefTag, cw, bound, problems);
+                if (c.F("state") is not { } gs || !MissionGraveyardStates.Contains(gs)) problems.Add($"{cw}: state must be one of {string.Join(", ", MissionGraveyardStates)}.");
+                CheckNumber(c.Fields, "count", cw, problems, positive: true);
                 break;
             case "space_tally":
             {

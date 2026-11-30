@@ -1,0 +1,134 @@
+{
+  "_notes_graveyard": "The Graveyard (docs/graveyard-contract.md; design page docs/mockups/derelict-field; game/sim/Space/Graveyard.cs). A derelict field is one space site (kind graveyard, added to the space_sites kinds of maps/sites.json) with several hulks. generation: chance percent of the generated systems have one (rolled after every other site on its own salt and with its own site number, so the other sites of a system stay exactly as they were), with hulks [min, max] hulks. Each hulk is rolled from the site's hash (never sim.Rng): a maker (makers: weight, size [min, max] 1..5, origin lines; the ten model families of blender/build_fleet.py, in its order: design number = 10 x the maker's place + 1..10), a damage band (bands: hull [min, max] percent; a field takes the bands in turn from a rolled start, so it has a spread) and ten readings. scan: a hulk scan takes seconds + seconds_per_size x size, x the sweep_time lever, x the sensors' scan factor of ship_status while they are down; the readings become known in order, one per tenth of the scan (structure, radiation, signals = surface sweep; energy, weapons, air, cargo = deep sweep; life, data, unknown = focus beam); with the sensors down the scan waits at the end of the deep sweep. readings: per reading its states; a hulk's state is picked by weight = bands[band] (scarred, holed, gutted, broken, wreckage) x makers[maker] (1 when not listed). text is the card's line ({hull} = hull percent, {n} = the state's count n [min, max]); level [min, max] = the bar 0..100 (structure: the hull percent); pin = a spot on the hull; leak = a radiation leak (every job on the hulk takes risks.leak_slow times as long until a job with effect seal is done); guns = live guns (they fire once at a ship that starts a job on the hulk, hull risks.guns_hull [min, max] on sim.Rng, until a job with effect disarm is done); piece = the hulk carries a log piece (the first story.pieces hulks of a field always have a readable data reading). capabilities: sensors, engineering, science, defense = how many of cuts the division's share of the crew passes (crew on duty in the division x 100 / the crew the ship started with); tractor = 0 while the tractor is down, else the engineering level (at least 1); medical = 1 with science at medical_science or more, + 1 per medical store aboard (at most 3); hold = free containers. jobs: offered by a hulk whose reading is in one of states, once its scan is complete; needs = capability levels; seconds of work with the ship holding at the field; reward: latinum / research [min, max] by the hash, salvage (a space_sites salvage id, n of them, at least 1), ore (an ore kind, n containers), survivors (n people: they join the crew while it is short, else ride in the hold); the hold must have room for all of it. timer = seconds from the moment a scan first reads that reading (any player's); when it runs out the job is gone, and with timeout.lose_hulk the hulk is lost with everything on it and a ship working on it takes timeout.hull damage. effect: seal, disarm, safe (the reactor), tow (the hulk leaves the field as a derelict in tow: the towing rules of maps/sites.json). piece: finishing the job gives the hulk's log piece. gain = the reward line when nothing is paid. story: pieces log pieces = the player knows what happened here: the line of the field's variant, research, and a follow_up site (kind, distance [min, max] from the field) Detected for that player. All numbers are placeholders.",
+  "space_sites": {
+    "kinds": [
+      { "id": "graveyard", "name": "Derelict field", "letter": "G", "scan_seconds": 30, "size": [4, 5],
+        "variants": { "battle": 2, "ambush": 2, "plague": 1 },
+        "origin": { "battle": "dead ships drifting together, old battle damage", "ambush": "dead ships drifting together, all facing one way",
+          "plague": "dead ships drifting together, lights still on in some" }, "hazardous": true,
+        "hazards": ["Live automatic guns on some hulks", "Radiation leaks", "Reactors near failure"] }
+    ]
+  },
+  "graveyard": {
+    "generation": { "chance": 33, "hulks": [3, 6] },
+    "scan": { "seconds": 25, "seconds_per_size": 4 },
+    "bands": [
+      { "id": "scarred", "hull": [75, 100] },
+      { "id": "holed", "hull": [50, 74] },
+      { "id": "gutted", "hull": [25, 49] },
+      { "id": "broken", "hull": [5, 24] },
+      { "id": "wreckage", "hull": [1, 4] }
+    ],
+    "makers": [
+      { "id": "hauler", "weight": 3, "size": [3, 5], "origins": ["A bulk hauler, dark. Her transponder still answers.", "An ore hauler. No transponder."] },
+      { "id": "blade", "weight": 2, "size": [2, 4], "origins": ["Unknown design. A warship.", "A long narrow gunship. No markings."] },
+      { "id": "manta", "weight": 2, "size": [2, 4], "origins": ["Unknown design. The hull looks grown, not built.", "A wide flat ship of no known make."] },
+      { "id": "trader", "weight": 3, "size": [2, 3], "origins": ["A trader's ship. No transponder.", "A free trader, registered three systems away."] },
+      { "id": "needle", "weight": 2, "size": [1, 3], "origins": ["A fast courier. Her drive section is cold.", "A scout of no fleet we know."] },
+      { "id": "bubble", "weight": 2, "size": [2, 4], "origins": ["A survey ship, all domes and windows.", "A passenger ship. The lifepod bays are open."] },
+      { "id": "radial", "weight": 1, "size": [3, 5], "origins": ["Unknown design. A ring around a core.", "A wheel-shaped ship, still turning slowly."] },
+      { "id": "lattice", "weight": 1, "size": [3, 5], "origins": ["Unknown design. An open frame, no decks we can see.", "A frame of girders with pods hung inside it."] },
+      { "id": "ark", "weight": 1, "size": [4, 5], "origins": ["A sleeper ship, very old.", "A colony transport. Her name plate is burned away."] },
+      { "id": "shard", "weight": 1, "size": [2, 4], "origins": ["Unknown design. Sharp, black, no windows.", "A warship in pieces of the same black alloy."] }
+    ],
+    "capabilities": { "cuts": [15, 25, 35], "medical_science": 1,
+      "divisions": { "sensors": "exploration", "engineering": "engineering", "science": "science", "defense": "defense" } },
+    "risks": { "guns_hull": [10, 20], "leak_slow": 3 },
+    "readings": {
+      "structure": [
+        { "id": "sound", "text": "Hull {hull}%. Burn marks, all parts in place.", "bands": [1, 0, 0, 0, 0] },
+        { "id": "holed", "text": "Hull {hull}%. {n} open breaches.", "bands": [0, 1, 1, 0, 0], "n": [1, 4], "pin": true },
+        { "id": "in_two", "text": "Hull {hull}%. Snapped in two.", "bands": [0, 0, 0, 1, 0], "pin": true },
+        { "id": "wreckage", "text": "No hull left. A cloud of pieces.", "bands": [0, 0, 0, 0, 1] } ],
+      "radiation": [
+        { "id": "low", "text": "Low. Safe alongside.", "bands": [6, 5, 3, 3, 6], "level": [5, 15] },
+        { "id": "medium", "text": "Medium. A drive coil leaks.", "bands": [2, 3, 3, 3, 2], "level": [40, 60], "pin": true, "leak": true },
+        { "id": "high", "text": "High. A leak aft.", "bands": [1, 2, 4, 3, 0], "level": [75, 95], "pin": true, "leak": true } ],
+      "signals": [
+        { "id": "silent", "text": "Silent.", "bands": [3, 4, 5, 6, 4] },
+        { "id": "beacon", "text": "Weak beacon, {n} years old.", "bands": [4, 3, 2, 1, 1], "n": [2, 30], "level": [20, 40], "pin": true },
+        { "id": "pattern", "text": "A pattern that repeats.", "bands": [1, 1, 2, 1, 0], "level": [50, 70] },
+        { "id": "lifepod_beacon", "text": "Lifepod beacon. Strong.", "bands": [0, 0, 1, 2, 5], "level": [80, 95], "pin": true } ],
+      "energy": [
+        { "id": "none", "text": "None.", "bands": [0, 1, 3, 5, 8] },
+        { "id": "cold", "text": "Reactor cold.", "bands": [3, 4, 4, 4, 1], "level": [1, 5] },
+        { "id": "idle", "text": "Reactor idle. Can restart.", "bands": [5, 3, 1, 0, 0], "level": [30, 40], "pin": true },
+        { "id": "power_cells", "text": "Reactor cold. {n} cells charged.", "bands": [2, 3, 2, 2, 0], "n": [1, 3], "level": [15, 25], "pin": true },
+        { "id": "reactor_failing", "text": "Reactor fails in about 5 minutes.", "bands": [1, 2, 3, 1, 0], "level": [90, 100], "pin": true } ],
+      "weapons": [
+        { "id": "none", "text": "None.", "bands": [6, 6, 5, 6, 9] },
+        { "id": "dead", "text": "{n} turrets. Dead.", "bands": [3, 3, 3, 3, 1], "n": [1, 3], "level": [5, 15] },
+        { "id": "live", "text": "Automatic guns. LIVE.", "bands": [1, 1, 2, 1, 0], "level": [100, 100], "pin": true, "guns": true,
+          "makers": { "blade": 4, "shard": 3, "needle": 2 } } ],
+      "air": [
+        { "id": "none", "text": "No air left.", "bands": [1, 3, 5, 7, 9] },
+        { "id": "some_decks", "text": "{n} decks hold air.", "bands": [6, 4, 3, 1, 0], "n": [1, 3], "level": [20, 60] } ],
+      "cargo": [
+        { "id": "none", "text": "Empty holds.", "bands": [2, 3, 3, 3, 2] },
+        { "id": "containers", "text": "{n} containers, sealed.", "bands": [5, 4, 2, 1, 0], "n": [2, 6], "level": [40, 90], "pin": true,
+          "makers": { "hauler": 3, "trader": 3, "ark": 2 } },
+        { "id": "ore", "text": "{n} holds of ore.", "bands": [2, 2, 1, 1, 0], "n": [1, 3], "level": [30, 60], "pin": true, "makers": { "hauler": 3 } },
+        { "id": "munitions", "text": "Munitions.", "bands": [1, 1, 2, 1, 0], "level": [20, 40], "makers": { "blade": 4, "shard": 3 } },
+        { "id": "plates", "text": "Hull plates, {n} large pieces.", "bands": [0, 1, 2, 4, 6], "n": [1, 3], "level": [20, 40], "pin": true } ],
+      "life": [
+        { "id": "none", "text": "None.", "bands": [5, 6, 7, 8, 7] },
+        { "id": "remains", "text": "None. {n} dead.", "bands": [2, 3, 3, 3, 1], "n": [1, 9] },
+        { "id": "cold_sleep", "text": "{n} faint. Cold sleep.", "bands": [2, 1, 1, 0, 0], "n": [2, 4], "level": [30, 50], "pin": true,
+          "makers": { "ark": 4, "bubble": 2 } },
+        { "id": "survivors", "text": "{n} alive. Air: 6 minutes.", "bands": [1, 1, 1, 1, 2], "n": [1, 3], "level": [70, 90], "pin": true },
+        { "id": "unknown_life", "text": "1 reading. Not a known kind.", "bands": [1, 1, 2, 1, 0], "level": [60, 80], "pin": true,
+          "makers": { "lattice": 3, "radial": 2, "manta": 2 } } ],
+      "data": [
+        { "id": "none", "text": "Nothing readable.", "bands": [1, 1, 2, 2, 2] },
+        { "id": "core_whole", "text": "Core whole. Logs.", "bands": [5, 3, 1, 0, 0], "level": [85, 95], "pin": true, "piece": true },
+        { "id": "core_damaged", "text": "Core damaged. Part of a log.", "bands": [2, 4, 4, 2, 0], "level": [30, 50], "pin": true, "piece": true },
+        { "id": "core_locked", "text": "Core locked.", "bands": [2, 2, 2, 1, 0], "level": [70, 90], "pin": true, "piece": true,
+          "makers": { "blade": 3, "shard": 3 } },
+        { "id": "recorder", "text": "A flight recorder.", "bands": [1, 1, 2, 5, 6], "level": [40, 60], "pin": true, "piece": true } ],
+      "unknown": [
+        { "id": "nothing", "text": "Nothing.", "bands": [9, 9, 8, 9, 9] },
+        { "id": "source", "text": "Yes. A source forward.", "bands": [1, 1, 2, 1, 1], "level": [80, 95], "pin": true,
+          "makers": { "lattice": 3, "radial": 3, "manta": 2 } } ]
+    },
+    "jobs": [
+      { "id": "wake_sleepers", "title": "Sleepers", "text": "People in cold sleep. Wake them, or carry the pods to a station.",
+        "reading": "life", "states": ["cold_sleep"], "needs": { "medical": 2 }, "seconds": 60, "reward": { "survivors": true } },
+      { "id": "rescue_survivors", "title": "Alive in There", "text": "People alive, and the air is ending. Bring them aboard.",
+        "reading": "life", "states": ["survivors"], "seconds": 30, "timer": 360, "reward": { "survivors": true } },
+      { "id": "study_life", "title": "What Is It?", "text": "Something lives in a sealed section. Study it behind a seal.",
+        "reading": "life", "states": ["unknown_life"], "needs": { "science": 2, "medical": 1 }, "seconds": 90, "reward": { "research": [60, 120] } },
+      { "id": "safe_reactor", "title": "Cold the Core", "text": "The reactor is failing. Make it safe, or stand clear: the hulk and its finds are lost.",
+        "reading": "energy", "states": ["reactor_failing"], "needs": { "engineering": 2 }, "seconds": 60, "timer": 300,
+        "timeout": { "lose_hulk": true, "hull": 15 }, "effect": "safe", "reward": { "research": [10, 20] } },
+      { "id": "pull_cells", "title": "Cells", "text": "Pull the charged power cells.",
+        "reading": "energy", "states": ["power_cells"], "needs": { "engineering": 1 }, "seconds": 40, "reward": { "salvage": "power_cell" } },
+      { "id": "disable_guns", "title": "Quiet the Guns", "text": "Disable the automatic guns from range. If not, she fires when you start work on her.",
+        "reading": "weapons", "states": ["live"], "needs": { "defense": 2 }, "seconds": 45, "effect": "disarm", "gain": "the guns stay quiet" },
+      { "id": "seal_leak", "title": "Seal the Leak", "text": "Stop the radiation leak. Until then every job on her takes three times as long.",
+        "reading": "radiation", "states": ["medium", "high"], "needs": { "engineering": 1 }, "seconds": 40, "effect": "seal", "gain": "work at normal speed" },
+      { "id": "carry_cargo", "title": "Containers", "text": "Take the sealed containers.",
+        "reading": "cargo", "states": ["containers"], "seconds": 40, "reward": { "salvage": "cargo_pod" } },
+      { "id": "carry_ore", "title": "Ore in the Holds", "text": "Take the ore.",
+        "reading": "cargo", "states": ["ore"], "seconds": 40, "reward": { "ore": "duranium_ore" } },
+      { "id": "cut_plates", "title": "Plates", "text": "Cut the large pieces for hull alloy.",
+        "reading": "cargo", "states": ["plates"], "needs": { "engineering": 1 }, "seconds": 60, "reward": { "salvage": "hull_alloy" } },
+      { "id": "read_core", "title": "The Logs", "text": "Read what the computer core still holds.",
+        "reading": "data", "states": ["core_whole", "core_damaged"], "needs": { "science": 1 }, "seconds": 45, "piece": true, "reward": { "research": [30, 60] } },
+      { "id": "break_lock", "title": "Break the Lock", "text": "Open her locked core. It holds where she came from.",
+        "reading": "data", "states": ["core_locked"], "needs": { "science": 3 }, "seconds": 90, "piece": true, "reward": { "research": [60, 100] } },
+      { "id": "take_recorder", "title": "The Recorder", "text": "Bring her flight recorder aboard.",
+        "reading": "data", "states": ["recorder"], "seconds": 20, "piece": true, "reward": { "salvage": "black_box" } },
+      { "id": "study_source", "title": "The Source", "text": "A reading the sensors cannot name. Study it.",
+        "reading": "unknown", "states": ["source"], "needs": { "science": 2 }, "seconds": 90, "reward": { "research": [80, 140] } },
+      { "id": "tow_hulk", "title": "Bring Her Home", "text": "She is sound. Take her in tow to a station or your colony. Everything else aboard goes with her: do it last.",
+        "reading": "structure", "states": ["sound"], "needs": { "tractor": 2 }, "seconds": 30, "effect": "tow", "gain": "a hulk in tow" }
+    ],
+    "story": { "pieces": 3, "research": 80,
+      "follow_up": { "kind": "derelict", "distance": [80, 160] },
+      "lines": {
+        "battle": "Two fleets met here and neither went home. The last log names a ship that left the fight early, damaged. Her course is on the plot.",
+        "ambush": "One ship came in damaged, with no crew alive. The others answered her signal. Her automatic guns did the rest. The logs hold the course she came on: a new contact is on the plot.",
+        "plague": "The first ship brought something aboard and called for help. Every ship that answered stayed. One ship cut her lines and ran. Her course is on the plot."
+      } }
+  }
+}

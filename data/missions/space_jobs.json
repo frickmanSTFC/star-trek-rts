@@ -220,6 +220,29 @@
               "hint": "RECORD at a ring: the outer ring is safe and slow, the inner ring fast but it wears the hull and can knock out sensors or engines." } ],
           "next": "complete" } ],
       "rewards": [ { "research": { "points": 60 } } ],
-      "debrief": "Reyes has the readings and the ship has a few new scorch marks. Fair trade, she says." }
+      "debrief": "Reyes has the readings and the ship has a few new scorch marks. Fair trade, she says." },
+
+    { "id": "graveyard_story", "chain": "space_jobs", "kind": "side", "title": "The Graveyard: What Happened Here", "giver": "control",
+      "trigger": { "space_site": { "kind": "graveyard", "state": "detected", "bind": "field" } },
+      "briefing": "A cluster of contacts at {field}, none of them under power. That many dead ships in one place did not get there by chance. Scan each hulk and read what logs are left.",
+      "stages": [
+        { "id": "identify", "title": "Identify the field",
+          "on_enter": [ { "marker": { "at": "field", "label": "Derelict field" } } ],
+          "objectives": [
+            { "id": "scan", "text": "Fly within range of {field} and scan it", "cond": { "space_site": { "site": "field", "state": "identified" } },
+              "hint": "Set course for the contact, then SCAN from within range. The scan lists the hulks." } ],
+          "next": "hulks" },
+        { "id": "hulks", "title": "Scan every hulk",
+          "objectives": [
+            { "id": "scanned", "text": "Scan every hulk of {field}", "cond": { "graveyard": { "site": "field", "state": "scanned" } },
+              "hint": "Hold at the field and SCAN each hulk: three passes, ten readings. A scan is safe, and its progress is kept if you leave." } ],
+          "next": "logs" },
+        { "id": "logs", "title": "Read the logs",
+          "objectives": [
+            { "id": "pieces", "text": "Hold three log pieces from {field}", "cond": { "graveyard": { "site": "field", "state": "pieces", "count": 3 } },
+              "hint": "A hulk with a readable core or a flight recorder holds one piece. The job on its card says what your ship needs to read it." } ],
+          "next": "complete" } ],
+      "rewards": [ { "grant": { "latinum": 40 } }, { "research": { "points": 60 } } ],
+      "debrief": "Three logs, one story. Control has the course from the last of them, and so do we." }
   ]
 }

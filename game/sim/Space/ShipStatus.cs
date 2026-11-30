@@ -87,6 +87,8 @@ public sealed partial class StarSystemState
         /// <summary>Phase 3: the stranded ship under escort ("" = none) and since when (SpaceEvents.cs).</summary>
         public string Escort = "";
         public long EscortTick = -1;
+        /// <summary>The Graveyard (Graveyard.cs): the hulk scan and the hulk job running from this ship.</summary>
+        public HulkRun? HulkScan, HulkJob;
 
         // Not state: the crew factors cache (worked out from the crew above).
         public bool CrewDirty;
@@ -164,6 +166,14 @@ public sealed partial class StarSystemState
                 h.Add("p3");
                 h.Add(Escort);
                 h.Add(EscortTick);
+            }
+            if (HulkScan != null || HulkJob != null) // the Graveyard
+            {
+                h.Add("gy");
+                h.Add(HulkScan != null);
+                HulkScan?.AddToHash(ref h);
+                h.Add(HulkJob != null);
+                HulkJob?.AddToHash(ref h);
             }
         }
     }
@@ -541,6 +551,7 @@ public sealed partial class StarSystemState
         st.CrippledTick = sim.Tick;
         st.Work = null;
         st.Scan = null;
+        StopHulkRuns(player, st, null, "the ship is crippled"); // Graveyard.cs
         if (st.RepairAction == "dock")
         {
             st.RepairAction = "";
