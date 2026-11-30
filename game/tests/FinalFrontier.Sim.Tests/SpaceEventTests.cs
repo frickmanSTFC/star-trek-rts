@@ -120,7 +120,8 @@ public class SpaceEventTests
         {
             var real = Game(null, seed).System!.Sites;
             var without = Game(null, seed, data: none).System!.Sites;
-            Assert.Equal(without.Select(s => (s.Id, s.Kind, s.Variant, s.Position, s.Size)), real.Where(s => s.Kind != SiteKind.Anomaly).Select(s => (s.Id, s.Kind, s.Variant, s.Position, s.Size)));
+            Assert.Equal(without.Where(s => s.Kind != SiteKind.Graveyard).Select(s => (s.Id, s.Kind, s.Variant, s.Position, s.Size)), // the graveyard comes after the storms (placed clear of them)
+                real.Where(s => s.Kind is not (SiteKind.Anomaly or SiteKind.Graveyard)).Select(s => (s.Id, s.Kind, s.Variant, s.Position, s.Size)));
             storms += real.Count(s => s.Kind == SiteKind.Anomaly);
             Assert.All(real.Where(s => s.Kind == SiteKind.Anomaly), s => Assert.True(s.PathStart == 0 && !s.Event));
         }

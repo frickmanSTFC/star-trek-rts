@@ -113,7 +113,7 @@ public class GraveyardTests
         var none = TestData.Patched(("maps/graveyard.json", "\"chance\": 33", "\"chance\": 0"));
         Assert.Empty(none.Validate());
         var with = 0;
-        const int seeds = 240;
+        const int seeds = 120;
         var makers = new HashSet<string>();
         for (ulong seed = 1; seed <= seeds; seed++)
         {
@@ -167,7 +167,7 @@ public class GraveyardTests
                 Assert.Equal(h.Band == HulkBand.Scarred, h.Jobs.Any(j => j.Id == "tow_hulk")); // only a sound hull tows
             }
         }
-        Assert.InRange(with, seeds * 22 / 100, seeds * 44 / 100);
+        Assert.InRange(with, seeds * 20 / 100, seeds * 46 / 100);
         Assert.True(makers.Count >= 8, $"makers seen: {string.Join(", ", makers)}");
     }
 

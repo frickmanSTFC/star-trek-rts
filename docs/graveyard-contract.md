@@ -107,4 +107,125 @@ list what must be checked in Godot in `docs/notes/godot-checks.md`.
 
 ## Sim side, filled in
 
-(the SIM agent writes this)
+Built by the SIM agent (2026-11-30). Every number is a placeholder in data; `Validate()` checks all of it.
+
+**Data.** `data/maps/graveyard.json` (maps document, in the manifest after `maps/events.json`; notes in its
+`_notes_graveyard`). It adds the kind `graveyard` ("Derelict field", letter G, site scan 30 s, size 4–5, variants battle /
+ambush / plague, hazardous) to the `space_sites` kinds, and a table `graveyard` (`GameData.Graveyard` = `GraveyardRules`,
+`sim/Data/GraveyardDefs.cs`: read, and checked by `ValidateGraveyard`): `generation` (chance 33, hulks [3, 6]), `scan`
+(25 s + 4 s × size), `bands` (hull ranges), `makers` (weight, size, origin lines), `capabilities` (cuts 15 / 25 / 35 percent,
+divisions, medical_science 1), `risks` (guns_hull [10, 20], leak_slow 3), `readings` (per reading its states: weights by
+band and maker, text, n, level, pin, leak / guns / piece), `jobs` (15), `story` (pieces 3, research 80, follow_up derelict
+80–160 units from the field, one line per variant). `data/missions/space_jobs.json`: pool job `graveyard_story`, titled
+"The Graveyard: What Happened Here" (the debris job already has the id `what_happened_here` and the title "What Happened
+Here"): identify the field → scan every hulk → hold three log pieces; 40 latinum + 60 research. Vocabulary in
+`missions/notes.json`.
+
+**The fixed API** is in `game/sim/Space/Graveyard.cs` exactly as named above. What the fields mean:
+- `ReadingView`: until `Known`, `State` and `Text` are "", `Level` 0, no pin. `State` is the data id (`sound`, `holed`,
+  `in_two`, `wreckage`; `low`, `medium`, `high`; `silent`, `beacon`, `pattern`, `lifepod_beacon`; `none`, `cold`, `idle`,
+  `power_cells`, `reactor_failing`; `none`, `dead`, `live`; `none`, `some_decks`; `none`, `containers`, `ore`,
+  `munitions`, `plates`; `none`, `remains`, `cold_sleep`, `survivors`, `unknown_life`; `none`, `core_whole`,
+  `core_damaged`, `core_locked`, `recorder`; `nothing`, `source`). `Level` 0–100 (structure: the hull percent). Pin
+  values are each −0.9..0.9 (x across, y up, z along), 0 without `HasPin`. There is no pin label: use the reading's name.
+- `HulkJobView`: `Open` = it can be started now, or it is the running job; `Problem` = why not (null when Open or Done);
+  `Seconds` = how long it takes now (a leak included); `Progress` 0..1 (1 when done); `Reward` = a ready line ("2 × Alien
+  power cell", "+62 research · a log piece"); `TimerSeconds` = seconds left, 0 = it ran out, −1 = no timer or done.
+- `HulkView`: `Index` 0-based (what the commands take), `Name` "G-1"… (index + 1); hulks are in order of hull, least damage
+  first. `Maker`, `Design` (= 10 × the maker's place in build_fleet.py + 1..10) and `Size` are always given. `Band` and
+  `HullPercent` are the real values even before the scan: show them only when `BandKnown` (the structure reading is in).
+  `Origin` is "" until the surface sweep is done (three readings). `ScanPercent` 0..100. `ActivePass` = the pass now
+  running, null when not scanning. `Jobs` is empty until the scan is complete, and for a lost or towed hulk. `LogPiece`
+  = the data reading is known and the hulk carries a piece (it stays true after the piece is taken).
+- `GraveyardView`: `Title` = the site's name ("Derelict field G"); `StoryText` is "" until `StoryKnown`; `Capabilities`
+  keys `sensors`, `engineering`, `science`, `defense`, `tractor`, `medical` (levels 0–3) and `hold` (free containers).
+- `GraveyardOf` is null until the site is Identified (and for any site that is not a graveyard).
+- `HulkScanProblem` / `HulkJobProblem` return null for the hulk being scanned / the running job too (the order then
+  stops it). `HulkJobProblem` says what the ship lacks first: "needs Defense 2 (you have 1)", "needs Hold room 4 (you have
+  2)"; then "the ship must be at …", "the ship is crippled", "busy: another job is running", a critical hull.
+- `HulkScanCommand`, `HulkJobCommand`: `CommandHash` tags 47 and 48. The ship must be the player's flagship, holding at
+  the site (`ship.AtSite`).
+- `DebugSpaceField.HulkScan`: Id = site, Value = hulk index; it also makes the site Identified for the target player.
+  `DebugSpaceField.HulkBand`: Id = site, **Value = hulk × 10 + band** (1 scarred .. 5 wreckage); the hull becomes the
+  band's top and the readings (and so the jobs) are rolled for the new band. `SpawnSite` with Id `graveyard` works as for
+  any kind (Value = variant index or −1).
+
+**Added members.**
+- `SiteKind.Graveyard` (last in the enum; data id `graveyard`).
+- `HulkView.Towed` (bool, init): the hulk left the field in tow (hide its model; it is a derelict site of its own now).
+- `int StarSystemState.Capability(int player, string id)`: one capability (the keys above; 0 for anything else).
+- `int StarSystemState.HulkScanSeconds(int player, string siteId, int hulk)`: seconds a whole scan of that hulk takes this
+  player now (size, the `sweep_time` lever, sensors down); −1 when the site is not an identified graveyard.
+- `(int Scanned, int Hulks, int Pieces, int PiecesNeeded, int PiecesInReach, bool Story)? StarSystemState.GraveyardProgress(int player, string siteId)`:
+  null when not an identified graveyard. `Scanned` counts lost and towed hulks too; `PiecesInReach` = pieces held + pieces
+  that can still be read.
+- `SiteReportFor` rows for a graveyard: HULKS, SCANNED "2 of 5", LOG PIECES "1 of 3" (or "we know what happened here").
+  It offers no work actions and no away team: the site card needs SET COURSE and SCAN only.
+- `GraveyardRules` (`sim.Data.Graveyard`): `Jobs` (`HulkJobDef`: Id, Title, Text, Reading, States, Needs, Seconds, Timer,
+  Effect, Piece, reward fields), `Bands`, `Makers`, `Pieces`, `LineOf(variant)`, and the static lists
+  `GraveyardRules.Capabilities` and `GraveyardRules.MakerIds`.
+- Mission condition `graveyard` { site, state: `scanned` | `pieces` | `story`, count }.
+
+**Rules as built.**
+- **Generation.** After every other site, on its own salt, and with its own site number (id `s9000`), so every other
+  site of a system has the id, seed and place it had before; a system without a field hashes exactly as before. Bands are
+  taken in turn from a rolled start, so 3 to 5 hulks all differ. The first three hulks rolled always have a readable
+  data reading, so every field holds at least three log pieces. A field spawned by the test panel or a mission takes the
+  next normal site number and is named "Derelict field G-12".
+- **Scan.** Progress per player and hulk in units (1,000,000 = done; a reading every 100,000, in enum order). One scan
+  per ship; an order for another hulk moves the scan. Leaving the site, being crippled or the hulk being lost stops it;
+  the progress stays. With the sensors down it runs × 1.3 slower (ship_status `sensors.scan`) and waits at 70%. A scan
+  never costs hull. `Version` changes when a reading becomes known, when a scan starts, stops or completes; the
+  percentage itself moves every tick without a `Version` change (as `SiteScanShare` does): read it each frame. The
+  same holds for a job's `Progress` and `TimerSeconds`; a job starting, finishing, being called off or timing out
+  changes `Version`.
+- **Shared and own.** Hulks, jobs done, timers, a hulk lost or towed are the same for every player. Scan progress, log
+  pieces and the story are each player's own.
+- **Jobs.** One job per ship at a time (a scan may run beside it). The ship holds at the site; there is no coming
+  alongside. The reward's hold room is checked at the start and again at the end. `tow_hulk`: when it finishes the hulk
+  leaves the field as a new site (kind `known_derelict`, named "Hulk G-1", cold reactor, worked out for that player) in tow
+  behind the ship at once: from there the towing rules apply unchanged (flights × 1.6, DROP at a station or the colony,
+  RELEASE). Every other job on that hulk is gone with it.
+- **Capabilities.** `sensors` / `engineering` / `science` / `defense`: the division's crew on duty × 100 ÷ the crew the
+  ship started with, counted against the cuts 15 / 25 / 35. `tractor`: 0 while it is down, else the engineering level, at
+  least 1. `medical`: 1 with science 1 or more, + 1 per medical store aboard, at most 3. `hold`: free containers.
+- **Timers** start the moment any player's scan first reads that reading. `rescue_survivors` 360 s: after that the job is
+  gone ("too late: the time ran out"). `safe_reactor` 300 s: after that the hulk is Lost with everything aboard, and a
+  ship with a job running on that hulk takes 15 hull.
+- **Risks.** Live guns fire once per player, at the start of that player's first job on the hulk that is not
+  `disable_guns` (hull 10–20, rolled on `sim.Rng`). A leak (radiation medium or high) makes every job but `seal_leak`
+  take 3 × as long until it is sealed.
+- **Story.** A finished data job (`read_core`, `break_lock`, `take_recorder`) gives that hulk's piece to the player who
+  did it. At three: `StoryKnown`, 80 research, and a `derelict` site 80–160 units from the field, Detected for that
+  player (the existing "Quiet Hulk" pool job can then be offered on it).
+- **Ship log lines** for: a scan complete, a job done (with its reward) or called off, time running out, the story, the
+  new contact; hull damage is logged by the existing damage line.
+
+**Hash.** New state is hashed in system games only, and only when used: the field block (`AddGraveyardsToHash`) only in
+a system that has a graveyard, a flagship's scan / job run only while one runs. Planet-only games and the balance runner
+are untouched (no code on their path changed; pool jobs are only added to games with a star system). A system game
+without missions has a new hash only when it has a field (about one in three); a system game with missions on always
+has one (its book holds the new pool job).
+
+**Tests.** `GraveyardTests` (20): generation over 120 seeds (share with a field, the other sites identical to a data copy
+with chance 0, hulk count, bands, makers and designs, at least three pieces), bad data reported, the same game twice,
+the three passes and kept progress (another hulk, stopping, leaving and coming back), sensors down, every job on each of
+the six ships twice with the same hashes (refused with the reason first, then given what it needs through the test
+panel), calling a job off, guns, leak, the failing reactor, survivors' air, a tow handed in at the station, the band debug
+field, refusals changing nothing (twin games), the story with its follow-up site and the pool job.
+`SpaceJobFuzzTests` sends both commands and spawns fields (+ invariants). `CommandHashCoversEveryCommandType` covers
+the two new commands. Changed expectations (no recorded hash had to change): `SpaceSiteTests.SitesAreRolledFromTheSeed…`
+(the phase 1 site count leaves the graveyard out), `AsteroidTests.AsteroidsAreRolledAfterTheOtherSites…` and
+`SpaceEventTests.PhaseOneAndTwoSitesAreWhereTheyWere…` (the compared lists leave the graveyard out: it is placed clear
+of the asteroids and storms, so it moves when they are taken away), `SpaceJobTests.ThePoolIsOffered…` (the pool lists
+`graveyard_story`).
+
+**Not done / open.**
+- Readings of one hulk are rolled one by one: a hulk can read "lifepod beacon" with no survivors. No job comes from
+  signals, air or munitions.
+- Colony ships were tested without landing first. The one-flight rule applies to the pool job's offer (as for every
+  space job), not to flying to a field.
+- A hulk whose data job was done by another player has no piece left for you (jobs are shared).
+- A field is never "worked out" (Spent): it stays on the plot.
+- Achievements do not hear any of it. The Python pages (`tools/`) were not touched or re-run.
+
