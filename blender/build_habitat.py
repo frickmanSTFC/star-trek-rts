@@ -31,6 +31,8 @@ Run:
 """
 import math
 import os
+import random
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -38,10 +40,17 @@ import building_kit as K  # noqa: E402
 from building_kit import MT, P, bx, zcyl, sphere, empty, railing, bent_pipe, grating, diamond_plate, cylinder, torus, beam  # noqa: E402
 import bmesh  # noqa: E402
 import bpy  # noqa: E402
+from mathutils import Matrix  # noqa: E402
 
 MARK = int(K.arg("--mark", "0"))
 CFG = K.setup("prefab_habitat")
-CFG["id"] = f"prefab_habitat-mk{MARK}"
+DAMAGE = K.arg("--damage")   # a damaged version of the Basic, by cause (see DAMAGES)
+DAMAGES = ("attack", "bombard", "breach", "shrapnel",                  # attack
+           "electrical", "airunit", "blowout", "tank", "legs",         # internal failure
+           "sandstorm", "meteor", "quake", "lightning", "acid", "wildlife")   # the planet
+if DAMAGE and (DAMAGE not in DAMAGES or MARK != 0):
+    sys.exit("--damage takes: " + ", ".join(DAMAGES) + " (and only with --mark 0)")
+CFG["id"] = f"prefab_habitat-mk{MARK}" + (f"-{DAMAGE}" if DAMAGE else "")
 
 MAT_Z = 0.12                 # top of the landing mat
 RIB_X = (-2.05, 0.0, 2.05)   # hull ribs; the saddles sit under them
@@ -75,12 +84,16 @@ ROWS = (0.0, 2.6) if TWIN else (0.0,)   # solar rows (y offsets); Mk I doubles t
 ESCAPE = ((-1, 1),) if not TWIN else ((-1,), (1,)) if MARK < 4 else ((), (1,), (-1,)) + (((-1,),) if MARK >= 5 else ())   # Mk IV: + wing "C"; Mk V: + wing "D"
 TRAY_Z = MAT_Z + 0.1                     # cable tray floor
 MY_BACK = MY2 if TWIN else MOD_Y   # the module the back utilities (water, power) feed
-PIECES = ["Mat", "Cradles", "Module", "Airlock", "Utilities", "Solar", "Mast"] + (["Greenhouse"] if GARDEN else []) + (["Commons"] if MARK >= 4 else [])
+WORN = MARK == 0   # the realistic pass (wear, seams, lamps, slack cables): Basic only until the owner approves it
+PIECES = ["Mat", "Cradles", "Module", "Airlock", "Utilities", "Solar", "Mast"] + (["Greenhouse"] if GARDEN else []) + (["Commons"] if MARK >= 4 else []) + (["Dressing"] if WORN else []) + (["Damage"] if DAMAGE else [])
+BURNS = []   # --damage: (centre, radius[, colour]) stains baked into the paint; filled by the damage builder
+FX = []      # --damage: fire, smoke, light and lightning for the pictures only; filled by the damage builder
 
 
 def materials():
     K.materials()
-    for key, colour in (("hull", (0.9, 0.9, 0.87)), ("panel", (0.72, 0.73, 0.74)), ("accent", (0.86, 0.33, 0.07))):
+    worn = (("hull", (0.82, 0.82, 0.78)), ("accent", (0.74, 0.29, 0.08)), ("rail", (0.66, 0.52, 0.14))) if WORN else ()   # sun-faded paint
+    for key, colour in (("hull", (0.9, 0.9, 0.87)), ("panel", (0.72, 0.73, 0.74)), ("accent", (0.86, 0.33, 0.07))) + worn:
         MT[key].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*colour, 1.0)
         MT[key]["colour"] = colour
     K.mat("solar", "Solar", (0.03, 0.05, 0.14), 0.6, 0.18, coat=1.0)
@@ -99,6 +112,28 @@ def materials():
     m.surface_render_method = "BLENDED"   # smooth see-through in EEVEE (dithered looks grainy)
     m["colour"] = (0.86, 0.93, 0.96)
     MT["greenglass"] = m
+    if not WORN:
+        return
+    K.mat("patch", "Patch", (0.5, 0.5, 0.48), 0.7, 0.45, textured=True)   # bare welded repair plate
+    K.mat("dead", "DeadCell", (0.09, 0.08, 0.08), 0.0, 0.9)
+    K.mat("bulb", "Bulb", (1.0, 0.85, 0.6), 0.0, 0.3, emission=(1.0, 0.78, 0.45), strength=40.0)
+    K.mat("burnt", "Burnt", (0.02, 0.018, 0.016), 0.2, 0.9)
+    K.mat("ember", "Ember", (0.5, 0.07, 0.01), 0.0, 0.8, emission=(1.0, 0.16, 0.02), strength=2.5)
+    K.mat("led", "Led", (0.2, 1.0, 0.4), 0.0, 0.3, emission=(0.2, 1.0, 0.4), strength=12.0)
+    hull = MT["hull"].node_tree.nodes["Principled BSDF"]
+    hull.inputs["Roughness"].default_value = 0.6
+    hull.inputs["Coat Weight"].default_value = 0.0
+    if CFG["preview"]:   # pictures only (not exported): a fine uneven surface, so paint stops looking like plastic
+        for m in K.TEXTURED:
+            nt = m.node_tree
+            geo, noise, bump = (nt.nodes.new(t) for t in ("ShaderNodeNewGeometry", "ShaderNodeTexNoise", "ShaderNodeBump"))
+            noise.inputs["Scale"].default_value = 5.0
+            noise.inputs["Detail"].default_value = 10.0
+            bump.inputs["Strength"].default_value = 0.6
+            bump.inputs["Distance"].default_value = 0.02
+            nt.links.new(geo.outputs["Position"], noise.inputs["Vector"])
+            nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+            nt.links.new(bump.outputs["Normal"], nt.nodes["Principled BSDF"].inputs["Normal"])
 
 
 def ring_x(name, r, minor, x, mat, g, y=MOD_Y, z=CZ):
@@ -834,6 +869,558 @@ def mast(g):
         K.light_mast("LightMast2", 8.6 if GARDEN else 5.0, -4.0, MAT_Z, 4.2, 140, piv, heads=2)
 
 
+def wire(name, pts, r, material, g, n=8):
+    """A flowing cable: a smooth (Catmull-Rom) curve through pts, so slack cable wanders instead of running straight."""
+    q = [pts[0]] + list(pts) + [pts[-1]]
+    path = [0.5 * (2 * q[i + 1] + (q[i + 2] - q[i]) * t + (2 * q[i] - 5 * q[i + 1] + 4 * q[i + 2] - q[i + 3]) * t * t
+                   + (3 * q[i + 1] - q[i] - 3 * q[i + 2] + q[i + 3]) * t ** 3)
+            for i in range(len(pts) - 1) for t in (k / n for k in range(n))] + [pts[-1]]
+    K.pipe(name, path, r, material, g, 6, joints=False)
+
+
+def dressing(g):
+    """The realistic pass (Basic only so far): hull plate seams, welded repair patches, a dead solar cell, more lamps,
+    and slack cables that hang and wander. Every position is checked against the Basic's parts only."""
+    lz, yn = CZ + R + 0.13, MOD_Y - 0.35           # roof deck top; the front roof rail's line
+    for k, deg in enumerate((35, 62, 118, 145, 180)):   # plate seams along the hull, clear of portholes, line and ducts
+        a = math.radians(deg)
+        bx(f"Seam{k}", (LEN - 0.1, 0.014, 0.014), P(0, MOD_Y - (R - 0.004) * math.cos(a), CZ + (R - 0.004) * math.sin(a)), MT["dark"], g).visible_shadow = False
+    for k, (x, deg, w) in enumerate(((-1.5, 48, 0.6), (2.65, 40, 0.5))):   # flat plates welded over old damage
+        a = math.radians(deg)
+        bx(f"Patch{k}", (w, 0.02, 0.42), P(x, MOD_Y - (R + 0.008) * math.cos(a), CZ + (R + 0.008) * math.sin(a)), MT["patch"], g, 0.004, rot=(-a, 0, 0))
+    t = math.radians(32)                           # the solar wings' tilt
+    bx("DeadCell", (0.5, 0.6, 0.064), P(3.5 - 1.65 + 0.55 * 4.5, 3.9 + BK, MAT_Z + 1.9) + P(0, math.cos(t), math.sin(t)) * 0.45, MT["dead"], g,
+       rot=(t, 0, 0)).visible_shadow = False
+    # lamps: a bulkhead light by the hatch, status lights on the power box, studs at the mat's corners
+    bx("LockLampBase", (0.14, 0.04, 0.2), P(0.72, YF - 0.02, Z0 + 1.62), MT["trim"], g, 0.01)
+    bx("LockLamp", (0.09, 0.05, 0.14), P(0.72, YF - 0.06, Z0 + 1.62), MT["bulb"], g, 0.02).visible_shadow = False
+    for k, m in enumerate(("led", "bulb")):
+        bx(f"PowerLed{k}", (0.05, 0.02, 0.05), P(4.35 + 0.12 * k, 2.22 + BK, MAT_Z + 1.25), MT[m], g).visible_shadow = False
+    for k, (x, y) in enumerate(((-5.2, -4.4), (5.2, -4.4), (-5.2, 5.0), (5.2, 5.0))):
+        zcyl(f"MatLight{k}", 0.06, MAT_Z, MAT_Z + 0.05, MT["bulb"], g, xy=(x, y), segs=8)
+    # festoon work lights: a cable clipped along the front roof rail, sagging between the clips, a bulb at each low point
+    fz, fy = lz + 0.88, yn - 0.06
+    xs = [-4.1 + 1.15 * i for i in range(7)]
+    for i, (x0, x1) in enumerate(zip(xs, xs[1:])):
+        K.sagging(f"Festoon{i}", P(x0, fy, fz), P(x1, fy, fz), 0.2, 0.009, MT["cable"], g, n=8)
+        zcyl(f"FestoonSocket{i}", 0.022, fz - 0.27, fz - 0.2, MT["dark"], g, xy=((x0 + x1) / 2, fy), segs=6)
+        sphere(f"FestoonBulb{i}", 0.05, P((x0 + x1) / 2, fy, fz - 0.31), MT["bulb"], g, 8).visible_shadow = False
+    for i, x in enumerate(xs):
+        bx(f"FestoonClip{i}", (0.03, 0.09, 0.03), P(x, yn - 0.035, fz), MT["dark"], g)
+    wire("FestoonLead", [P(2.48, MOD_Y - 0.255, lz + 0.32), P(2.62, yn, lz + 0.62), P(2.74, fy, lz + 0.8), P(2.8, fy, fz)], 0.009, MT["cable"], g)   # from the roof box, between the rails
+    # antenna cable: droops from the mast to a gland high on the hull's back
+    mx, my, a = -4.0, 4.3 + BK, math.radians(40)
+    end = P(-2.6, MOD_Y + R * math.cos(a), CZ + R * math.sin(a))
+    zcyl("CoaxClamp", 0.075, 5.27, 5.33, MT["dark"], g, xy=(mx, my), segs=8)
+    K.sagging("Coax", P(mx + 0.06, my - 0.05, 5.3), end, 0.6, 0.012, MT["cable"], g, n=12)
+    sphere("CoaxGland", 0.06, end, MT["trim"], g, 8)
+    # overhead feed: from the floodlight mast to a post on the airlock roof
+    post = P(-0.8, LOCK_Y, Z0 + LOCK_H + 0.1)
+    zcyl("FeedPost", 0.025, post.z, post.z + 0.3, MT["steel"], g, xy=(post.x, post.y), segs=6)
+    K.sagging("LightFeed", P(-5.11, -3.87, MAT_Z + 4.0), post + P(0, 0, 0.28), 0.45, 0.012, MT["cable"], g, n=12)
+    # a loose power cable on the mat, from the power box round the east end to the air unit
+    zg = MAT_Z + 0.035
+    wire("PowerSnake", [P(5.06, 2.5 + BK, MAT_Z + 0.4), P(5.17, 2.4 + BK, MAT_Z + 0.12), P(5.2, 2.05, zg), P(5.05, 1.0, zg), P(5.22, -0.3, zg),
+                        P(5.02, -1.4, zg), P(4.78, -2.1, zg), P(4.5, -2.22, MAT_Z + 0.2), P(4.26, -2.2, MAT_Z + 0.55)], 0.014, MT["cable"], g)
+    for k, c in enumerate((P(5.06, 2.5 + BK, MAT_Z + 0.4), P(4.27, -2.2, MAT_Z + 0.55))):
+        cylinder(f"SnakeGland{k}", 0.03, 0.05, c, MT["dark"], g, axis="X", segments=8)
+    for k in range(3):                            # a spare coil by the steps, one end trailing off
+        torus(f"Coil{k}", 0.26, 0.02, (-2.5, -3.5, MAT_Z + 0.03 + 0.04 * k), MT["cable"], g, segs=20)
+    wire("CoilTail", [P(-2.24, -3.5, zg + 0.08), P(-2.05, -3.75, zg), P(-2.0, -4.0, zg), P(-2.3, -4.25, zg)], 0.014, MT["cable"], g)
+
+
+# ---------------------------------------------------------------- damaged versions (--damage, Basic only)
+#
+# Each builder changes the finished Basic: it cuts holes (boolean cutters that stay outside the root, so they are never
+# joined or exported), removes or re-materials parts by name, adds wreckage to the "Damage" piece, lists stains for the
+# grime bake (BURNS) and fire / smoke / light for the pictures (FX; the game would use particles).
+
+GREY, TAN, WHITE = (0.03, 0.03, 0.03), (0.55, 0.45, 0.33), (0.88, 0.92, 0.96)
+FOCUS = {   # the "close" shot of each damaged version: (camera, target, lens)
+    "bombard": ((11.0, -7.0, 5.0), (3.5, 0.3, 2.2), 30), "breach": ((2.2, -8.0, 3.2), (0.0, -2.0, 2.1), 32),
+    "electrical": ((9.5, -3.5, 4.0), (4.4, 1.5, 1.2), 30), "airunit": ((6.5, -8.0, 3.5), (3.2, -1.8, 1.5), 30),
+    "blowout": ((10.5, -4.0, 3.5), (4.2, 0.5, 2.0), 30), "tank": ((-9.5, -3.5, 4.5), (-4.2, 2.4, 1.4), 30),
+    "legs": ((9.0, -10.0, 3.0), (1.5, 0.0, 2.0), 28), "sandstorm": ((-8.0, -13.0, 6.0), (-1.5, 0.0, 1.5), 30),
+    "meteor": ((2.5, -9.0, 6.5), (-0.5, -0.3, 3.2), 32), "quake": ((-11.0, -11.0, 8.0), (-3.0, 0.5, 1.0), 28),
+    "lightning": ((-14.0, -9.0, 4.0), (-3.5, 3.5, 7.5), 20), "acid": ((5.0, -9.0, 7.5), (0.3, 0.2, 2.6), 28),
+    "wildlife": ((-3.5, -9.5, 3.2), (-0.8, -1.2, 1.9), 28)}
+
+
+def hull_pt(x, deg, out=0.0):
+    """A point on the front module's hull at x, `deg` up round it from the front (90 = the crown), and the normal there."""
+    a = math.radians(deg)
+    n = P(0, -math.cos(a), math.sin(a))
+    return P(x, MOD_Y, CZ) + n * (R + out), n
+
+
+def objs(pattern):
+    return [o for o in bpy.data.objects if o.type == "MESH" and re.fullmatch(pattern, o.name)]
+
+
+def gone(pattern):
+    for o in objs(pattern):
+        bpy.data.objects.remove(o)
+
+
+def swap(pattern, key):
+    for o in objs(pattern):
+        o.data.materials[0] = MT[key]
+
+
+def cut_with(name, bm, pattern, loc=(0, 0, 0)):
+    """Cut the cutter mesh bm out of every part whose name matches; the cut faces come out charred."""
+    cut = K.mesh_object(name, bm, MT["burnt"], None, loc)
+    cut.hide_render = cut.hide_viewport = True
+    for o in objs(pattern):
+        m = o.modifiers.new("Cut", "BOOLEAN")
+        m.object = cut
+        m.material_mode = "TRANSFER"
+
+
+def breach(name, spots, pattern, rnd, sub=3):
+    """Jagged holes: spots = [(centre, radius)] (keep them apart: one cutter mesh)."""
+    bm = bmesh.new()
+    for c, r in spots:
+        for v in bmesh.ops.create_icosphere(bm, subdivisions=sub, radius=r)["verts"]:
+            v.co = v.co * rnd.uniform(0.8, 1.12) + c
+    cut_with(name, bm, pattern)
+
+
+def petals(g, name, c, n, r, count, rnd, inward=False, skip=None, mat="hull"):
+    """Torn plate curled out of (or punched into) the rim of a hole at c, normal n, radius r."""
+    u = n.orthogonal().normalized()
+    v = n.cross(u)
+    k_ = r / 0.7
+    for k in range(count):
+        a = math.radians(k * 360 / count + rnd.uniform(-10, 10))
+        rad = u * math.cos(a) + v * math.sin(a)
+        if skip and skip(rad):
+            continue
+        d = (rad * rnd.uniform(0.3, 0.9) * (-1 if inward else 1) + n * (-1 if inward else 1)).normalized()
+        K.obox(f"{name}{k}", (rnd.uniform(0.2, 0.4) * k_, rnd.uniform(0.3, 0.55) * k_, 0.012), c + rad * r * (0.9 if inward else 1.0) + d * 0.16 * k_, d, MT[mat], g, up=n - rad)
+
+
+def frames(g, name, c, n, r, count, rnd):
+    """Broken frames standing out of a hole."""
+    u = n.orthogonal().normalized()
+    v = n.cross(u)
+    for k in range(count):
+        a = math.radians(20 + k * 360 / count)
+        rad = u * math.cos(a) + v * math.sin(a)
+        beam(f"{name}{k}", c - n * 0.7 * r + rad * 0.2 * r, c + n * rnd.uniform(0.0, 0.35) * r + rad * rnd.uniform(0.3, 0.65) * r, 0.045, MT["burnt"], g)
+
+
+def cables(g, name, c, n, r, rnd, count=3):
+    """Cut cables hanging from the top of a hole."""
+    up = (P(0, 0, 1) - n * n.z).normalized()
+    side = n.cross(up)
+    for k in range(count):
+        top = c + up * (r * 0.8) + side * ((k - (count - 1) / 2) * 0.42 * r) - n * 0.1
+        drop = rnd.uniform(0.6, 1.1) * r
+        wire(f"{name}{k}", [top, top + n * 0.06 - P(0, 0, drop * 0.45), top + n * 0.1 - P(0, 0, drop)], 0.012, MT["cable"], g)
+
+
+def debris(g, name, x0, y0, z, rnd, cols=3, rows=3, step=0.45, mats=("hull", "burnt", "burnt")):
+    """Small plates of wreckage lying on a floor at height z, on a loose grid from (x0, y0)."""
+    for k in range(cols * rows):
+        sz = rnd.uniform(0.12, 0.4)
+        bx(f"{name}{k}", (sz, sz * rnd.uniform(0.4, 1.0), 0.015), P(x0 + (k % cols) * step + rnd.uniform(-0.05, 0.05), y0 + (k // cols) * step * 0.93, z + 0.012 + 0.11 * sz),
+           MT[mats[k % len(mats)]], g, rot=(rnd.uniform(-0.15, 0.15), rnd.uniform(-0.15, 0.15), rnd.uniform(0, 3.1)))
+
+
+def deadcells(g, name, cells, mat="dead"):
+    """Plates over solar cells: cells = [(wing 0 west / 1 east, column 0..5, row -1 low / 1 high)]."""
+    t = math.radians(32)
+    for k, (w, j, row) in enumerate(cells):
+        bx(f"{name}{k}", (0.5, 0.6, 0.064), P((-0.6, 3.5)[w] - 1.65 + 0.55 * (j + 0.5), 3.9, MAT_Z + 1.9) + P(0, math.cos(t), math.sin(t)) * 0.45 * row, MT[mat], g,
+           rot=(t, 0, 0)).visible_shadow = False
+
+
+def coals(g, name, c, r, rnd):
+    """Glowing coals deep in a hole: a few dim ember lumps round c."""
+    for k in range(5):
+        K.rock(f"{name}{k}", r * rnd.uniform(0.3, 0.5), c + P(rnd.uniform(-r, r), rnd.uniform(-r, r), rnd.uniform(-r, r)) * 0.6, g, k + 1, MT["ember"])
+
+
+def move(name, to, old):
+    bpy.data.objects[name].location += P(*to) - P(*old)
+
+
+def tilt(g, deg, pivot):
+    """Pitch the module, the airlock and what rides on them about the Y axis through pivot (+ = the east end down)."""
+    m = Matrix.Translation(pivot) @ Matrix.Rotation(math.radians(deg), 4, "Y") @ Matrix.Translation(-pivot)
+    for c in g.parent.children:
+        if c.get("piece") in ("Module", "Airlock"):
+            c.matrix_basis = m
+    rider = empty("Riders", (0, 0, 0), next(c for c in g.parent.children if c.get("piece") == "Dressing"))
+    rider.matrix_basis = m
+    for o in objs(r"(Seam|Patch)\d|Festoon.*|CoaxGland|FeedPost"):
+        o.parent = rider
+
+
+def dmg_attack(g, rnd):
+    """A weapon hit high on the front: the wall ripped open, on fire."""
+    c, n = hull_pt(1.65, 42)
+    breach("Breach", [(c, 0.7)], r"Shell|Seam[01]|Rib2|Patch1", rnd)
+    gone(r"Port(Rim)?2")
+    petals(g, "Petal", c, n, 0.7, 10, rnd, skip=lambda rad: rad.x < -0.55)   # the airlock stands on that side
+    frames(g, "BrokenFrame", c, n, 0.7, 4, rnd)
+    cables(g, "CutCable", c, n, 0.7, rnd)
+    coals(g, "BreachGlow", c - n * 0.45, 0.3, rnd)
+    swap(r"FestoonBulb[45]|DoorLamp", "burnt")
+    debris(g, "Debris", 1.45, -4.1, MAT_Z, rnd)
+    BURNS.extend([(c, 2.2), (c + P(0, 0.3, 0.9), 1.3), (P(1.9, -3.7, MAT_Z), 1.3)])
+    FX.extend([("fire", c - n * 0.25 - P(0, 0, 0.25), 0.45, 1.5), ("fire", P(1.9, -3.7, MAT_Z), 0.22, 0.55), ("light", c + n * 1.2, 80, (1.0, 0.45, 0.12)),
+               ("smoke", c + n * 0.1, P(0.25, 0.1, 1), 11.0, 0.35, 2.4, GREY, 7.0)])
+
+
+def dmg_bombard(g, rnd):
+    """Bombardment: a near miss blew the east end off; a crater beside the mat."""
+    c = P(3.6, MOD_Y, 2.6)
+    breach("Breach", [(c, 1.3)], r"Shell|EndCap1|EndRing1|Seam\d", rnd)
+    gone(r"Hatch1|Escape(Ring|Disc|Bolt|Recess|Handle|Pack|Rope|Hook|Rung)1\d*")
+    n = P(1, 0, 0.3).normalized()
+    frames(g, "BrokenFrame", P(3.1, MOD_Y, 2.5), n, 1.2, 6, rnd)
+    cables(g, "CutCable", P(2.9, MOD_Y, 2.6), n, 1.0, rnd, 4)
+    coals(g, "BreachGlow", P(2.75, MOD_Y, 2.3), 0.4, rnd)
+    K.lathe("Crater", [(0.0, 0.02), (1.0, 0.02), (1.5, 0.4), (1.9, 0.3), (2.6, 0.0)], MT["soil"], g, (8.3, -0.6, 0.0), segs=20)
+    zcyl("CraterPit", 1.0, 0.02, 0.03, MT["burnt"], g, xy=(8.3, -0.6), segs=16)
+    debris(g, "Debris", 3.9, -1.15, MAT_Z, rnd, step=0.4)
+    debris(g, "Thrown", 5.9, 1.4, 0.0, rnd, cols=3, rows=2, step=0.8)
+    swap(r"MatLight[13]|PowerLed\d", "burnt")
+    BURNS.extend([(c, 2.6), (P(5.4, -0.4, MAT_Z), 2.0)])
+    FX.extend([("fire", P(2.9, MOD_Y, 1.9), 0.4, 1.2), ("light", P(4.6, -0.6, 2.6), 80, (1.0, 0.45, 0.12)), ("smoke", P(3.0, MOD_Y, 2.8), P(0.3, 0.1, 1), 12.0, 0.6, 2.8, GREY, 7.0),
+               ("smoke", P(8.3, -0.6, 0.1), P(0.3, 0.1, 1), 5.0, 0.6, 1.6, GREY, 2.5)])
+
+
+def dmg_breach(g, rnd):
+    """A breaching charge on the airlock: the hatch blown off its seat, the doorway a burnt hole."""
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0)
+    bmesh.ops.scale(bm, vec=(0.8, 0.9, 1.62), verts=bm.verts)
+    cut_with("DoorCutter", bm, r"LockBody|LockBand", P(0, YF + 0.3, Z0 + 0.98))
+    door = bpy.data.objects["HatchDoor"]                         # hanging open, sagging on one hinge
+    door.rotation_euler = (0.0, 0.2, -1.9)
+    door.location.z -= 0.08
+    swap(r"DoorPort|DoorLamp|DoorPad|LockLamp", "burnt")
+    coals(g, "DoorGlow", P(0, YF + 0.5, Z0 + 0.4), 0.2, rnd)
+    debris(g, "Debris", -0.45, -3.1, Z0 + 0.005, rnd, cols=3, rows=2, step=0.4)
+    BURNS.extend([(P(0, YF, Z0 + 1.0), 1.5), (P(0, YF - 0.8, Z0), 1.0)])
+    FX.extend([("smoke", P(0, YF + 0.1, Z0 + 1.6), P(0, -0.35, 1), 6.0, 0.3, 1.4, GREY, 4.0), ("light", P(0, YF - 0.6, Z0 + 1.2), 30, (1.0, 0.45, 0.12))])
+
+
+def dmg_shrapnel(g, rnd):
+    """Shrapnel: the front peppered with small holes, portholes and solar cells broken."""
+    spots = []
+    for x, deg, r in ((-2.9, 30, 0.1), (-2.3, -5, 0.08), (-2.6, 52, 0.13), (-1.2, 25, 0.09), (-1.1, 5, 0.07), (1.1, 30, 0.12), (1.2, -12, 0.08), (1.85, 50, 0.1),
+                      (2.25, -8, 0.12), (3.05, 25, 0.09)):
+        spots.append((hull_pt(x, deg)[0], r))
+    spots += [(P(0.85, -1.2, 2.6), 0.09), (P(0.85, -1.6, 1.9), 0.07), (P(3.2, -2.86, 0.9), 0.08), (P(3.9, -2.86, 1.15), 0.06)]   # airlock side wall, air unit
+    breach("Holes", spots, r"Shell|Seam\d|LockBody|AirUnit|AirGrille", rnd, sub=2)
+    BURNS.extend((c, r * 3.5) for c, r in spots)
+    swap(r"Port[13]|FestoonBulb[13]", "burnt")
+    deadcells(g, "BrokenCell", [(0, 1, 1), (0, 3, -1), (0, 4, 1), (1, 0, -1), (1, 2, 1), (1, 3, -1)])
+    debris(g, "Debris", 1.4, -4.1, MAT_Z, rnd)
+
+
+def dmg_electrical(g, rnd):
+    """Electrical fire: the power box burnt out, the cable melted, every light dead."""
+    swap(r"PowerSnake.*|SnakeGland\d|BoxFeed0|Junction1|PanelLead1", "burnt")
+    gone(r"PowerLed\d")
+    lid = bpy.data.objects["PowerDoor"]                          # blown off, face down on the mat
+    lid.location, lid.rotation_euler = P(4.6, 1.6, MAT_Z + 0.03), (math.pi / 2, 0.0, 0.25)
+    bx("PowerGuts", (0.7, 0.02, 1.0), P(4.6, 2.245, MAT_Z + 0.7), MT["burnt"], g)
+    for k in range(4):
+        K.rock(f"PowerEmber{k}", 0.05, P(4.35 + 0.17 * k, 2.2, MAT_Z + 0.3 + 0.2 * (k % 2)), g, k + 1, MT["ember"])
+    swap(r"FestoonBulb\d|MatLight\d|LockLamp|DoorLamp|DoorPad|LightMastLens0", "dead")
+    swap(r"Port\d|DoorPort", "glass")
+    BURNS.extend([(P(4.6, 2.5, MAT_Z + 0.8), 1.9), (P(4.3, -2.2, 0.7), 0.8)] + [(P(x, y, MAT_Z), 0.45) for x, y in ((5.2, 2.0), (5.05, 1.0), (5.2, -0.3), (5.02, -1.4), (4.6, -2.2))])
+    FX.extend([("fire", P(4.6, 2.6, MAT_Z + 1.2), 0.25, 0.7), ("light", P(4.6, 1.6, 2.0), 40, (1.0, 0.45, 0.12)), ("smoke", P(4.6, 2.6, MAT_Z + 1.4), P(0.2, 0.1, 1), 8.0, 0.3, 1.8, GREY, 6.0)])
+
+
+def dmg_airunit(g, rnd):
+    """The air unit blew up: its top ripped open, the supply duct torn off, the fan thrown onto the mat."""
+    c, n = P(3.5, -2.55, MAT_Z + 1.2), P(0, -0.6, 0.8)
+    breach("Breach", [(c, 0.6)], r"AirUnit|AirGrille", rnd)
+    gone(r"AirFan0|Duct0.*")
+    petals(g, "Petal", c, n, 0.6, 8, rnd, mat="panel")
+    coals(g, "UnitGlow", c - P(0, -0.1, 0.5), 0.25, rnd)
+    bent_pipe("DuctStub", [P(2.9, MOD_Y - R - 0.3, CZ - 0.2), P(2.9, MOD_Y - math.sqrt(R * R - 0.04) + 0.02, CZ - 0.2)], 0.17, MT["panel"], g)
+    K.strut("DuctFallen", P(1.6, -3.9, MAT_Z + 0.175), P(2.8, -3.45, MAT_Z + 0.175), 0.17, MT["panel"], g, 16)
+    K.strut("FanFallen", P(1.2, -4.0, MAT_Z + 0.01), P(1.2, -4.0, MAT_Z + 0.11), 0.36, MT["dark"], g, 14)
+    debris(g, "Debris", 3.1, -4.25, MAT_Z, rnd)
+    BURNS.extend([(c, 1.8), (hull_pt(2.9, -5)[0], 1.2), (P(3.4, -3.6, MAT_Z), 1.2)])
+    FX.extend([("fire", c - P(0, 0, 0.5), 0.3, 0.8), ("light", c + P(0, -1.0, 0.6), 50, (1.0, 0.45, 0.12)), ("smoke", c, P(0.2, 0.05, 1), 9.0, 0.35, 2.0, GREY, 6.0)])
+
+
+def dmg_blowout(g, rnd):
+    """Pressure blowout: the east end hatch blown out, the inside thrown onto the mat, air venting."""
+    x = LEN / 2 + R * 0.4
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=0.47, radius2=0.47, depth=1.2)
+    bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, "Y"))
+    cut_with("HatchCutter", bm, r"Hatch1|EndCap1|Shell", P(x - 0.3, MOD_Y, CZ))
+    panel = bpy.data.objects["EscapePanel1"]                       # the hatch panel, thrown clear of the mat
+    panel.location, panel.rotation_euler = P(7.7, 1.9, 0.07), (0.0, math.radians(84), 0.4)
+    bpy.data.objects["EscapeLadder1"].scale = (1, 1, 1)            # the rope ladder, shaken loose
+    debris(g, "Debris", 4.42, 0.05, MAT_Z, rnd, cols=2, rows=3, step=0.25, mats=("hull", "panel", "accent"))
+    debris(g, "Thrown", 5.9, -0.7, 0.0, rnd, cols=3, rows=2, step=0.7, mats=("hull", "panel", "accent"))
+    swap(r"Port\d|DoorPort", "glass")
+    BURNS.append((P(x, MOD_Y, CZ), 1.3, (0.8, 0.88, 1.0)))         # frost round the hole
+    FX.append(("smoke", P(x + 0.1, MOD_Y, CZ), P(1, 0, 0.12), 5.0, 0.4, 1.6, WHITE, 1.2))
+
+
+def dmg_tank(g, rnd):
+    """The water tank burst: its side split open, the water frozen over the mat."""
+    n = P(-0.6, -0.8, 0)
+    c = P(-4.1, 2.9, MAT_Z + 1.25) + n * 0.75
+    K.mat("ice", "Ice", (0.5, 0.7, 0.86), 0.0, 0.04, coat=1.0)
+    breach("Breach", [(c, 0.45)], r"WaterTank|WaterBand", rnd)
+    petals(g, "Petal", c, n, 0.45, 7, rnd)
+    for k, (x, y, r) in enumerate(((-4.35, 1.75, 1.1), (-3.6, 0.95, 0.85), (-4.6, 0.6, 0.8))):   # pools run together, all on the mat
+        K.lathe(f"IceSheet{k}", [(0.0, 0.035), (r * 0.7, 0.035), (r * 0.93, 0.02), (r, 0.0)], MT["ice"], g, (x, y, MAT_Z), segs=40)
+    K.strut("IceSpout", c + n * 0.05 - P(0, 0, 0.3), P(c.x + n.x * 0.35, c.y + n.y * 0.35, MAT_Z + 0.02), 0.11, MT["ice"], g, 10)
+    a0 = math.atan2(n.y, n.x)
+    for k in range(6):
+        a = a0 + (k - 2.5) * 0.16
+        z1 = c.z - 0.52
+        zcyl(f"Icicle{k}", 0.004, z1 - rnd.uniform(0.2, 0.42), z1, MT["ice"], g, xy=(-4.1 + 0.775 * math.cos(a), 2.9 + 0.775 * math.sin(a)), segs=6, radius2=0.035)
+    BURNS.extend([(c, 0.9, (0.35, 0.2, 0.1)), (c - P(0, 0, 0.6), 1.0, (0.75, 0.85, 1.0)), (P(-4.7, 1.9, MAT_Z), 2.4, (0.3, 0.32, 0.36))])
+    FX.append(("smoke", c, P(-0.3, -0.4, 1), 3.0, 0.3, 1.0, WHITE, 0.8))
+
+
+def dmg_legs(g, rnd):
+    """Support failure: the east cradle's jacks gave way; the module sags east, its ducts and power feed sheared."""
+    tilt(g, 7.0, P(0, MOD_Y, CZ - RS))
+    gone(r"Saddle2(Pad)?|Jack(Base|Tube|Collar|Screw|Head|Bolt)2.*|Duct[01].*|PowerFeed0.*|HullJunction0|PowerGland0|FeedClamp0\d|LightFeedS\d+")
+    K.obox("SaddleFallen", (0.26, 2.0, 0.3), P(2.78, MOD_Y, MAT_Z + 0.16), P(0.15, 1, 0), MT["trim"], g)
+    for k, y in enumerate((-0.95, 2.05)):
+        K.obox(f"JackFallen{k}", (0.14, 0.24, 0.14), P(2.72, y, MAT_Z + 0.07), P(1, 0.4 - 0.8 * k, 0), MT["hazard"], g)
+    K.strut("DuctFallen", P(1.6, -3.9, MAT_Z + 0.175), P(2.8, -3.45, MAT_Z + 0.175), 0.17, MT["panel"], g, 16)
+    BURNS.append((P(2.4, MOD_Y, MAT_Z), 1.2, (0.2, 0.18, 0.16)))
+    FX.append(("smoke", P(2.5, MOD_Y, 0.3), P(0.3, -0.2, 1), 4.0, 0.8, 2.0, TAN, 0.9))
+
+
+def dmg_sandstorm(g, rnd):
+    """Sandstorm: drifts half-bury the west side, paint blasted off, the dish and half the lamp string gone."""
+    K.mat("sand", "Sand", (0.36, 0.27, 0.18), 0.0, 0.95)
+    for k, (x, y, r, h) in enumerate(((-5.6, -1.0, 2.8, 1.0), (-4.3, -3.4, 1.9, 0.8), (-5.2, 2.8, 2.4, 1.1), (-3.5, 0.6, 1.7, 1.5), (-2.3, -2.7, 1.3, 0.75), (0.6, -4.7, 1.7, 0.4),
+                                      (3.4, -3.4, 1.2, 0.45), (-0.8, 3.6, 1.6, 0.9))):
+        K.heap(f"Drift{k}", r, h, P(x, y, 0.0), MT["sand"], g, seed=k + 1)
+    gone(r"Dish|Festoon[23]S\d+|FestoonBulb[23]|FestoonSocket[23]|Coil\d|CoilTailS\d+")
+    deadcells(g, "SandCell", [(0, 0, -1), (0, 1, -1), (0, 2, -1), (0, 3, -1), (1, 1, -1), (1, 2, -1)], mat="sand")
+    BURNS.append((P(-9.0, -1.0, 1.5), 6.5, (0.62, 0.5, 0.36)))
+    FX.append(("smoke", P(-7.0, -2.0, 0.2), P(1, 0.1, 0.22), 15.0, 2.5, 4.0, TAN, 0.35))
+
+
+def dmg_meteor(g, rnd):
+    """A meteorite: a hole punched down through the roof, the plate driven inward, small strikes on the mat."""
+    c, n = hull_pt(-0.55, 62)
+    breach("Breach", [(c, 0.34)], r"Shell|Seam1", rnd)
+    petals(g, "Petal", c, n, 0.34, 8, rnd, inward=True)
+    K.rock("Meteor", 0.16, c - n * 0.34, g, 5, MT["burnt"])
+    coals(g, "MeteorGlow", c - n * 0.2, 0.1, rnd)
+    for k, (x, y) in enumerate(((2.0, -3.8), (-3.0, -4.05), (4.7, 0.4))):
+        zcyl(f"Pit{k}", 0.12, MAT_Z, MAT_Z + 0.012, MT["burnt"], g, xy=(x, y), segs=10)
+        BURNS.append((P(x, y, MAT_Z), 0.6))
+    deadcells(g, "BrokenCell", [(0, 2, 1), (1, 1, -1)])
+    swap(r"FestoonBulb[23]", "burnt")
+    BURNS.append((c, 1.1))
+    FX.extend([("smoke", c, P(0.1, 0, 1), 6.0, 0.2, 1.0, (0.2, 0.2, 0.2), 3.0), ("light", c + n * 0.6, 25, (1.0, 0.45, 0.12))])
+
+
+def dmg_quake(g, rnd):
+    """A quake: the mat and the ground cracked, the mast snapped off and fallen west, a crate thrown down."""
+    def crack(name, pts, w, z):
+        for i, (a, b) in enumerate(zip(pts, pts[1:])):
+            a, b = P(*a, z), P(*b, z)
+            K.obox(f"{name}{i}", (w, (b - a).length + w, 0.012), (a + b) / 2, b - a, MT["dark"], g).visible_shadow = False
+    crack("CrackA", [(-5.5, -2.1), (-4.2, -1.85), (-3.0, -2.3), (-1.9, -1.9), (-1.95, -1.0), (-1.2, 0.0)], 0.24, MAT_Z + 0.004)
+    crack("CrackC", [(1.2, -4.7), (1.6, -3.9), (1.3, -3.2), (2.0, -2.6)], 0.2, MAT_Z + 0.004)
+    crack("FissureA", [(-9.5, -2.6), (-7.8, -2.2), (-6.4, -2.35), (-5.5, -2.1)], 0.55, 0.004)
+    crack("CrackB", [(5.5, 1.4), (4.2, 1.2), (3.2, 1.7), (2.6, 1.2)], 0.24, MAT_Z + 0.004)
+    crack("FissureB", [(9.0, 1.0), (7.0, 1.6), (5.5, 1.4)], 0.55, 0.004)
+    bx("Heave", (1.5, 1.6, 0.1), P(2.0, -3.9, MAT_Z + 0.1), MT["mat"], g, rot=(0.1, -0.08, 0.05))   # a slab of mat heaved up along the front crack
+    gone(r"MastPole|Guy\d|GuyTurnbuckle\d|MastArm|Dish|Whip|CoaxClamp|CoaxS\d+|CoaxGland")
+    gone(r"WaterTank|WaterBand|TankLeg1|WaterPipe.*|LightMast(Pole|Arm|Head0|Lens0|Beacon)|LightFeedS\d+")
+    K.strut("TankFallen", P(-4.5, 2.65, MAT_Z + 0.76), P(-6.6, 2.95, 0.78), 0.75, MT["hull"], g, 20)   # off its legs, half off the mat
+    K.strut("TankFallenBand", P(-5.35, 2.77, 0.84), P(-5.75, 2.83, 0.82), 0.76, MT["water"], g, 20)
+    K.strut("LightMastFallen", P(-5.1, -4.15, 0.34), P(-2.4, -7.9, 0.1), 0.1, MT["hull"], g, 10)
+    bx("LightHeadFallen", (0.42, 0.26, 0.2), P(-2.3, -8.05, 0.12), MT["dark"], g, 0.02, rot=(0.2, 0.3, 0.9))
+    BURNS.append((P(-5.2, 2.2, MAT_Z), 2.2, (0.3, 0.32, 0.36)))                                        # its water over the mat
+    zcyl("MastStub", 0.07, MAT_Z, 0.55, MT["steel"], g, xy=(-4.0, 4.3), segs=8)
+    K.strut("MastFallen", P(-4.35, 4.33, 0.26), P(-10.6, 4.95, 0.06), 0.06, MT["steel"], g, 8)
+    d = K.lathe("DishFallen", [(0, 0.0), (0.2, 0.02), (0.4, 0.09), (0.55, 0.2), (0.56, 0.2), (0.4, 0.07), (0.2, 0.0), (0, -0.02)], MT["hull"], g, (-9.4, 5.7, 0.04), segs=20)
+    d.rotation_euler = (0.2, 0.1, 0)
+    move("Beacon", (-10.7, 4.96, 0.1), (-4.0, 4.3, 6.66 + MAT_Z))
+    move("Crate2", (-3.3, -4.15, MAT_Z + 0.275), (-3.7, -3.05, MAT_Z + 0.275 + 0.9))
+    swap(r"FestoonBulb[0-2]", "dead")
+    FX.extend([("smoke", P(-7.0, -2.3, 0.0), P(0.2, 0, 1), 3.5, 1.0, 2.2, TAN, 0.5), ("smoke", P(7.2, 1.4, 0.0), P(0.2, 0, 1), 3.0, 0.8, 1.8, TAN, 0.5)])
+
+
+def dmg_lightning(g, rnd):
+    """A lightning strike on the mast: mast, dish and cable burnt, burn tracks over the roof, every light dead."""
+    swap(r"MastPole|MastArm|Dish|Whip|Coax.*|Guy\d|RoofBox|Beacon", "burnt")
+    swap(r"FestoonBulb\d|LockLamp|DoorLamp|MatLight\d|PowerLed\d", "dead")
+    swap(r"Port\d|DoorPort", "glass")
+    BURNS.extend([(P(-4.0, 4.3, 6.0), 1.5), (P(-4.0, 4.3, MAT_Z), 1.3), (hull_pt(-2.6, 140)[0], 1.0)])
+    for i in range(9):                                           # the track the current burnt across the roof to the roof box
+        BURNS.append((hull_pt(-2.6 + i * 0.62 + rnd.uniform(-0.15, 0.15), 140 - i * 6 + rnd.uniform(-6, 6))[0], 0.3))
+    BURNS.extend((hull_pt(2.5 + rnd.uniform(-0.1, 0.1), deg)[0], 0.28) for deg in (70, 50, 30, 12))   # and down the front
+    top = P(-4.0, 4.3, 6.6)
+    bolt = [top + P(1.5, 2.5, 16) * (1 - t) + P(rnd.uniform(-0.8, 0.8), rnd.uniform(-0.8, 0.8), 0) * (t * (1 - t) * 4) for t in (k / 10 for k in range(11))]
+    fork = [bolt[5] + P(-2.2, 0.5, -3.5) * t + P(rnd.uniform(-0.4, 0.4), 0, rnd.uniform(-0.3, 0.3)) * (t * (1 - t) * 4) for t in (k / 5 for k in range(6))]
+    FX.extend([("bolt", bolt), ("bolt", fork), ("light", top + P(0.3, -0.5, 0.3), 400, (0.7, 0.8, 1.0)), ("fire", P(2.48, MOD_Y, CZ + R + 0.55), 0.15, 0.4),
+               ("smoke", top, P(0.2, 0, 1), 5.0, 0.15, 1.0, GREY, 3.0), ("smoke", P(2.48, MOD_Y, CZ + R + 0.6), P(0.2, 0, 1), 5.0, 0.2, 1.0, GREY, 3.0)])
+
+
+def dmg_acid(g, rnd):
+    """Acid rain: the upper surfaces corroded green-brown and eaten into pits, the radiator and solar cells ruined."""
+    K.mat("acid", "Acid", (0.45, 0.6, 0.1), 0.0, 0.08, emission=(0.4, 0.6, 0.05), strength=0.6, coat=1.0)
+    K.mat("corroded", "Corroded", (0.2, 0.25, 0.12), 0.3, 0.9)
+    spots = [(hull_pt(x, deg)[0], r) for x, deg, r in ((-2.7, 56, 0.19), (-1.55, 68, 0.14), (0.35, 54, 0.2), (1.55, 50, 0.19), (2.55, 66, 0.14), (3.08, 52, 0.1), (-0.9, 20, 0.12))]
+    spots += [(P(-0.4, -1.5, Z0 + LOCK_H + 0.08), 0.16), (P(0.5, -1.0, Z0 + LOCK_H + 0.08), 0.12), (P(-1.0, MOD_Y + 0.75, CZ + R + 0.48), 0.22), (P(-1.9, MOD_Y + 0.77, CZ + R + 0.23), 0.15)]
+    breach("Pits", spots, r"Shell|Seam\d|LockRoof|LockBody|Radiator", rnd, sub=2)
+    gone(r"RadFin[234]|Festoon[1245]S\d+|FestoonBulb[1245]|FestoonSocket[1245]")
+    swap(r"RoofBox|Dish|Whip|RoofRail.*|Radiator|RadFin\d|PorchRail.*", "corroded")
+    deadcells(g, "EatenCell", [(0, 0, 1), (0, 2, -1), (0, 3, 1), (0, 5, -1), (1, 0, 1), (1, 2, -1), (1, 3, 1)], mat="corroded")
+    for k, (x, y, r) in enumerate(((2.2, -3.9, 0.4), (-1.3, -4.1, 0.3), (-3.0, -1.9, 0.35), (4.55, -0.6, 0.3), (1.7, -3.0, 0.3))):
+        zcyl(f"Puddle{k}", r, MAT_Z, MAT_Z + 0.008, MT["acid"], g, xy=(x, y), segs=14).visible_shadow = False
+    BURNS.extend([(P(0, MOD_Y, 5.2), 6.5, (0.16, 0.22, 0.07)), (P(4.5, 3.9, 4.0), 3.5, (0.2, 0.27, 0.09)), (P(-4.1, 2.9, 4.0), 3.0, (0.2, 0.27, 0.09)),
+                  (P(0, -1.3, Z0 + LOCK_H + 0.2), 1.6, (0.3, 0.2, 0.07))])
+
+
+def dmg_wildlife(g, rnd):
+    """Wildlife: claw gouges in the hull, the airlock and the air unit, the cable chewed through, tracks on the mat."""
+    def claws(name, c, n, slant, pattern):
+        u = n.orthogonal().normalized()
+        v = n.cross(u)
+        d = u * math.cos(math.radians(slant)) + v * math.sin(math.radians(slant))
+        side = n.cross(d)
+        for i in range(4):
+            cut = K.obox(f"{name}Cut{i}", (0.05, rnd.uniform(0.7, 1.0), 0.16), c + side * ((i - 1.5) * 0.13), d, MT["burnt"], None, up=n)
+            cut.hide_render = cut.hide_viewport = True
+            for o in objs(pattern):
+                m = o.modifiers.new(f"Claw{name}{i}", "BOOLEAN")
+                m.object = cut
+                m.material_mode = "TRANSFER"
+    c, n = hull_pt(-1.45, 30)
+    claws("Hull", c, n, 55, r"Shell|Seam0|Patch0|PortRim1")
+    claws("Lock", P(-LOCK_W / 2, -1.3, 2.6), P(-1, 0, 0), 60, r"LockBody")
+    claws("Unit", P(3.5, -2.85, MAT_Z + 0.75), P(0, -1, 0), 50, r"AirUnit")
+    gone(r"PowerSnakeS(2\d|3[0-5])|LightFeedS\d+|AirGrille")
+    bx("GrilleThrown", (1.1, 0.6, 0.04), P(2.1, -3.9, MAT_Z + 0.1), MT["dark"], g, rot=(0.1, 0.05, 0.6))
+    move("Crate2", (-3.3, -4.15, MAT_Z + 0.275), (-3.7, -3.05, MAT_Z + 0.275 + 0.9))
+    for k in range(6):                                           # three-toed tracks leading off the mat
+        x, y = -1.3 - 0.45 * k + (0.25 if k % 2 else -0.25), -3.6 - 0.9 * k
+        z = MAT_Z + 0.008 if y > -4.6 else 0.004
+        zcyl(f"Track{k}", 0.16, z, z + 0.004, MT["dark"], g, xy=(x, y), segs=10).visible_shadow = False
+        for j, dx in enumerate((-0.17, 0.0, 0.17)):
+            zcyl(f"Track{k}Toe{j}", 0.07, z, z + 0.004, MT["dark"], g, xy=(x + dx - 0.06, y - 0.27 + abs(dx) * 0.4), segs=8).visible_shadow = False
+
+
+def damage(g):
+    globals()[f"dmg_{DAMAGE}"](g, random.Random(7))
+
+
+def volume(name, bm, loc, build):
+    """A mesh with no surface, only a volume shader; build(nt, N, L, mr, op, vol) wires the Principled Volume."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.remove(nt.nodes["Principled BSDF"])
+    N, L = (lambda t: nt.nodes.new("ShaderNode" + t)), nt.links.new
+
+    def mr(src, lo, hi, t0, t1):
+        node = N("MapRange")
+        for key, val in (("From Min", lo), ("From Max", hi), ("To Min", t0), ("To Max", t1)):
+            node.inputs[key].default_value = val
+        L(src, node.inputs["Value"])
+        return node.outputs["Result"]
+
+    def op(kind, x, y):
+        node = N("Math")
+        node.operation = kind
+        for i, val in enumerate((x, y)):
+            if isinstance(val, (int, float)):
+                node.inputs[i].default_value = val
+            else:
+                L(val, node.inputs[i])
+        return node.outputs[0]
+
+    vol = N("VolumePrincipled")
+    build(N, L, mr, op, vol)
+    L(vol.outputs[0], nt.nodes["Material Output"].inputs["Volume"])
+    return K.mesh_object(name, bm, m, None, loc)
+
+
+def flame(name, loc, r0, h):
+    """One fire as a glowing volume: a cone r0 wide at the root and h tall, broken into licking tongues by noise,
+    yellow at the root and core, red at the tips and edges."""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=12, radius1=r0 * 1.3, radius2=r0 * 0.5, depth=h)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, h / 2))
+
+    def build(N, L, mr, op, vol):
+        tc, sep, flat, ln, mp, noise, col = (N(t) for t in ("TexCoord", "SeparateXYZ", "CombineXYZ", "VectorMath", "Mapping", "TexNoise", "Mix"))
+        L(tc.outputs["Object"], sep.inputs[0])
+        L(sep.outputs["X"], flat.inputs["X"])
+        L(sep.outputs["Y"], flat.inputs["Y"])
+        ln.operation = "LENGTH"
+        L(flat.outputs[0], ln.inputs[0])
+        core = mr(op("DIVIDE", ln.outputs["Value"], mr(sep.outputs["Z"], 0.0, h, r0, r0 * 0.08)), 0.15, 1.0, 1.0, 0.0)   # 1 on the axis, 0 at the cone's edge
+        mp.inputs["Scale"].default_value = (1.0, 1.0, 0.4)            # stretch the noise upward into tongues
+        L(tc.outputs["Object"], mp.inputs["Vector"])
+        noise.inputs["Scale"].default_value = 2.2 / r0
+        noise.inputs["Detail"].default_value = 5.0
+        L(mp.outputs["Vector"], noise.inputs["Vector"])
+        mask = op("MULTIPLY", core, mr(noise.outputs["Fac"], 0.38, 0.62, 0.0, 1.0))
+        col.data_type = "RGBA"
+        L(op("ADD", mr(sep.outputs["Z"], 0.0, h, 0.0, 0.9), op("MULTIPLY", op("SUBTRACT", 1.0, core), 0.5)), col.inputs["Factor"])
+        col.inputs[6].default_value = (1.0, 0.62, 0.18, 1.0)
+        col.inputs[7].default_value = (1.0, 0.12, 0.01, 1.0)
+        L(op("MULTIPLY", mask, 0.6), vol.inputs["Density"])
+        L(op("MULTIPLY", mask, 30.0), vol.inputs["Emission Strength"])
+        L(col.outputs[2], vol.inputs["Emission Color"])
+    volume(name, bm, loc, build)
+
+
+def smoke(name, base, axis, length, r0, r1, colour, density):
+    """A column of smoke, dust or vapour from base along axis: r0 wide at the root, r1 at the end, billowing, thinning out."""
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=r0, radius2=r1, depth=length)
+    bmesh.ops.translate(bm, verts=bm.verts, vec=(0, 0, length / 2))
+
+    def build(N, L, mr, op, vol):
+        tc, sep, geo, noise = (N(t) for t in ("TexCoord", "SeparateXYZ", "NewGeometry", "TexNoise"))
+        vol.inputs["Color"].default_value = (*colour, 1.0)
+        noise.inputs["Scale"].default_value = 0.9
+        noise.inputs["Detail"].default_value = 8.0
+        L(geo.outputs["Position"], noise.inputs["Vector"])
+        L(tc.outputs["Object"], sep.inputs[0])
+        L(op("MULTIPLY", mr(noise.outputs["Fac"], 0.42, 0.68, 0.0, density), mr(sep.outputs["Z"], 0.0, length, 1.0, 0.08)), vol.inputs["Density"])
+    o = volume(name, bm, base, build)
+    o.rotation_euler = P(*axis).to_track_quat("Z", "Y").to_euler()
+
+
+def flames():
+    """Pictures only (the game would use particles): what the damage builder listed in FX."""
+    for i, (kind, *a) in enumerate(FX):
+        if kind == "fire":
+            flame(f"Flame{i}", *a)
+        elif kind == "smoke":
+            smoke(f"Smoke{i}", *a)
+        elif kind == "light":
+            lt = bpy.data.objects.new(f"FxLight{i}", bpy.data.lights.new(f"FxLight{i}", "POINT"))
+            lt.data.energy, lt.data.color, lt.data.shadow_soft_size = a[1], a[2], 0.3
+            lt.location = a[0]
+            K.link(lt)
+        elif kind == "bolt":
+            if "bolt" not in MT:
+                K.mat("bolt", "Bolt", (0.8, 0.85, 1.0), 0.0, 0.3, emission=(0.75, 0.82, 1.0), strength=60.0)
+            K.pipe(f"Bolt{i}", a[0], 0.1, MT["bolt"], None, 6, joints=True)
+
+
 def interior(ox):
     """Cutaway of the inside (mockup only, never exported), opened from the top: walls cut at 1.9 m, no roof, so the
     back module of the Twin shows too. Mk 0 holds two crew; Mk I a common room in front and quarters behind (four).
@@ -1114,7 +1701,7 @@ def interior(ox):
                      ("engineer", (ox + XD + 2.2, DY - 0.4, zf), 90)]
 
 
-BUILDERS = [mat_, cradles, module, airlock, utilities, solar, mast] + ([greenhouse] if GARDEN else []) + ([commons] if HABBLOCK else [])
+BUILDERS = [mat_, cradles, module, airlock, utilities, solar, mast] + ([greenhouse] if GARDEN else []) + ([commons] if HABBLOCK else []) + ([dressing] if WORN else []) + ([damage] if DAMAGE else [])
 PIVOTS = {"Masts", "HatchDoor"} | {f"{p}Escape{w}{s}" for p, ends in zip(("", "B", "C", "D"), ESCAPE) for w in ("Panel", "Ladder") for s in ends}
 SEPARATE = {"Beacon"}
 EMPTIES = {"SparkPoint", "HabLight", "SignFront", "RoofSpot0", "RoofSpot1"} | {f"AddOnSpot{k}" for k in range(5)}
@@ -1129,18 +1716,23 @@ def main():
     materials()
     root = K.assemble("prefab_habitat", PIECES, BUILDERS)
     night = [("NDoor", (1.0, 0.85, 0.6), 90, P(0, -3.4, 2.6)), ("NMast", (1.0, 0.95, 0.85), 200, P(-4.8, -3.5, 4.2))]
+    if WORN:   # the festoon string
+        night += [(f"NFest{k}", (1.0, 0.8, 0.5), 25, P(x, MOD_Y - 0.6, CZ + R + 0.6)) for k, x in enumerate((-3.0, -0.6, 1.8))]
     shots = {"hero": ((6.0, -27.0, 16.0), (-4.5, 3.0, 2.0), 24) if COMPLEX else ((9.5, -21.0, 12.0), (-1.0, 2.5, 2.0), 28) if HABBLOCK else ((12.5, -15.5, 8.5), (0.0, 0.2, 2.0), 32),
-             "close": ((4.5, -9.0, 3.4), (0.3, -0.8, 1.9), 26),
+             "close": FOCUS.get(DAMAGE, ((4.5, -9.0, 3.4), (0.3, -0.8, 1.9), 26)),
              "night": ((-8.0, -15.5, 8.0), (0.0, 0.2, 2.0), 32),
              "top": ((0, -0.01, 80), (0, 0, 0), "ortho", 17),
              "back": ((-11.0, 14.0, 8.0), (0.0, 0.5, 2.0), 32),
              "inside": ((IN_X - 2.0, -22.0, 30.0), (IN_X - 4.0, 2.5, 1.0), 22) if COMPLEX else ((IN_X + 1.0, -17.0, 24.0), (IN_X - 1.0, 2.5, 1.0), 24) if HABBLOCK else ((IN_X + 5.0, -13.5, 15.0), (IN_X + 2.0, -0.6, 1.0), 26) if STACKED else ((IN_X + 4.5, -8.0, 13.0), (IN_X + 2.0, 2.0, 1.0), 30) if GARDEN else ((IN_X + 2.5, -7.5, 11.5), (IN_X, 2.2 if TWIN else 0.0, 1.0), 30)}
 
     def cutaway():   # preview-only: the inside beside the model, with crew figures for scale
-        PEOPLE[:] = interior(IN_X)
-        crew(PEOPLE)
-    K.finish(root, KEEP, SEPARATE, "HabitatGrime", MAT_Z, shots=shots, night_lights=night, signs=SIGNS, rover_at=(-8.5, -8.6 if COMPLEX else -5.5, 160),
-             extras=cutaway if CFG["preview"] and "inside" in CFG["shots"] else None)
+        if "inside" in CFG["shots"]:
+            PEOPLE[:] = interior(IN_X)
+            crew(PEOPLE)
+        if DAMAGE:
+            flames()
+    K.finish(root, KEEP, SEPARATE, "HabitatGrime", MAT_Z, wear=1.0 if WORN else 0.0, burns=BURNS, shots=shots, night_lights=night, signs=SIGNS, rover_at=(-8.5, -8.6 if COMPLEX else -5.5, 160),
+             extras=cutaway if CFG["preview"] and ("inside" in CFG["shots"] or DAMAGE) else None)
     if "--interior" in K.argv and not PEOPLE:   # mockup cutaway beside the model; after finish, so never joined, baked or exported
         PEOPLE[:] = interior(IN_X)
 

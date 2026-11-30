@@ -681,7 +681,7 @@ def join_pieces(root, keep, separate):
 # ---------------------------------------------------------------- grime bake (one shared atlas)
 
 
-def grime_material(image, ground_z, soot):
+def grime_material(image, ground_z, soot, wear=0.0, burns=()):
     """EMIT bake shader: white = clean, warm grey-brown where dirt rises from the ground, in crevices (AO), down rain
     streaks, mottled, and soot in the z range `soot` (None = none)."""
     m = bpy.data.materials.new("GrimeBake")
@@ -742,8 +742,37 @@ def grime_material(image, ground_z, soot):
     L(amount, mix.inputs["Factor"])
     mix.inputs[6].default_value = (1.0, 1.0, 1.0, 1.0)
     mix.inputs[7].default_value = (0.4, 0.33, 0.25, 1.0)
+    colour = mix.outputs[2]
+
+    def tint(col, fac, rgb):
+        t = N("ShaderNodeMix")
+        t.data_type = "RGBA"
+        L(fac, t.inputs["Factor"])
+        L(col, t.inputs[6])
+        t.inputs[7].default_value = (*rgb, 1.0)
+        return t.outputs[2]
+    if wear:   # 0..1: paint chipped to rust on exposed edges and in scattered spots, rust runs down the walls
+        bev = N("ShaderNodeBevel")   # its normal leaves the surface normal only near an edge
+        bev.samples = 4
+        bev.inputs["Radius"].default_value = 0.035
+        dot = N("ShaderNodeVectorMath")
+        dot.operation = "DOT_PRODUCT"
+        L(bev.outputs["Normal"], dot.inputs[0])
+        L(geo.outputs["Normal"], dot.inputs[1])
+        edge = math_("MULTIPLY", mrange(dot.outputs["Value"], 0.995, 0.95), mrange(noise(pos, 5.0), 0.38, 0.5))
+        spots = mrange(noise(pos, 7.0, 8.0), 0.63, 0.66)
+        runs = math_("MULTIPLY", mrange(noise(stretch.outputs["Vector"], 4.0, 3.0), 0.48, 0.62), mrange(noise(pos, 0.9, 2.0), 0.44, 0.56))
+        colour = tint(colour, math_("MULTIPLY", runs, 0.85 * wear), (0.5, 0.27, 0.12))
+        colour = tint(colour, math_("MULTIPLY", math_("MAXIMUM", edge, spots), wear), (0.2, 0.11, 0.07))
+    for c, r, *rgb in burns:   # (centre, radius[, colour]): charred black (or stained `colour`) round each point, breaking up toward the radius
+        dist = N("ShaderNodeVectorMath")
+        dist.operation = "DISTANCE"
+        L(pos, dist.inputs[0])
+        dist.inputs[1].default_value = c
+        d = math_("ADD", dist.outputs["Value"], mrange(noise(pos, 3.0), 0.3, 0.7, -0.35 * r, 0.35 * r))
+        colour = tint(colour, mrange(d, 0.3 * r, r, 0.97, 0.0), rgb[0] if rgb else (0.02, 0.018, 0.016))
     emit = N("ShaderNodeEmission")
-    L(mix.outputs[2], emit.inputs["Color"])
+    L(colour, emit.inputs["Color"])
     L(emit.outputs[0], nt.nodes["Material Output"].inputs["Surface"])
     tex = N("ShaderNodeTexImage")
     tex.image = image
@@ -751,7 +780,7 @@ def grime_material(image, ground_z, soot):
     return m
 
 
-def bake_grime(root, separate, image_name, ground_z=0.3, soot=None):
+def bake_grime(root, separate, image_name, ground_z=0.3, soot=None, wear=0.0, burns=()):
     """Unwrap every joined piece into one shared atlas, bake the grime into it, then give every textured material
     Base Color = atlas x its own colour (exported as baseColorTexture x factor)."""
     scene = bpy.context.scene
@@ -772,7 +801,7 @@ def bake_grime(root, separate, image_name, ground_z=0.3, soot=None):
     bpy.ops.object.mode_set(mode="OBJECT")
     image = bpy.data.images.new(image_name, CFG["bake_res"], CFG["bake_res"])
     image.generated_color = (1.0, 1.0, 1.0, 1.0)   # islands too thin to get a texel keep white = clean paint, not black
-    bake = grime_material(image, ground_z, soot)
+    bake = grime_material(image, ground_z, soot, wear, burns)
     saved = {}
     for o in targets:
         saved[o] = [s.material for s in o.material_slots]
@@ -952,13 +981,13 @@ def sheet(folder, prefix, names, out, cols=2):
     img.save(out)
 
 
-def finish(root, keep, separate, image_name, ground_z, soot=None, **preview_args):
+def finish(root, keep, separate, image_name, ground_z, soot=None, wear=0.0, burns=(), **preview_args):
     tris = tri_count(root)
     print("triangles before join:", tris)
     if CFG["join"]:
         join_pieces(root, keep, separate)
     if CFG["bake"]:
-        bake_grime(root, separate, image_name, ground_z, soot)
+        bake_grime(root, separate, image_name, ground_z, soot, wear, burns)
     if CFG["out"]:
         export(root, CFG["out"])
     if CFG["preview"]:
