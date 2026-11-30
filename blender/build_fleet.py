@@ -418,24 +418,55 @@ def mk_blade(R, dmg):
     Lh = R.uniform(170, 280)
     W, p = Lh * R.uniform(0.075, 0.11), R.choice([1.3, 1.7, 2.8, 4.0])
     H = W * R.uniform(0.34, 0.5)
+    hm, hm2 = R.choice([('gun', 'gun2'), ('gun', 'gun2'), ('gun_s', 'gun_s2'), ('gun_w', 'gun_w2')])
+    acc = R.choice(['crimson', 'crimson', 'hazard', 'blue', 'verdi'])
+    plan = R.choice(['wedge', 'wedge', 'fork', 'tall', 'hammer'])
+    if plan == 'tall':
+        W, H = W * 0.5, W * 1.15
+    fb = 0.16 if plan == 'fork' else 0.36          # how far forward the main hull carries guns and plates
     keys = [(-Lh / 2, W * 0.72, H * 0.72, 0, p), (-Lh * 0.42, W * 0.95, H * 0.92, 0, p), (-Lh * 0.18, W, H, 0, p), (Lh * 0.1, W * 0.84, H * 0.9, 0, p),
             (Lh * 0.34, W * 0.42, H * 0.6, -H * 0.1, p), (Lh * 0.46, W * 0.14, H * 0.3, -H * 0.2, p), (Lh / 2, 0.5, 0.5, -H * 0.25, p)]
-    hull = loft(resample(keys, 6), 'gun', seg=56, sharp=30)
+    if plan == 'fork':
+        keys = keys[:4] + [(Lh * 0.2, W * 0.8, H * 0.8, 0, p), (Lh * 0.22, 0.5, 0.5, 0, p)]
+    elif plan == 'hammer':
+        keys = keys[:4] + [(Lh * 0.36, W * 0.5, H * 0.75, 0, p), (Lh * 0.44, W * 0.45, H * 0.6, 0, p), (Lh / 2, W * 0.3, H * 0.4, 0, 4)]
+    hull = loft(resample(keys, 6), hm, seg=56, sharp=30)
+    if plan == 'fork':                               # two prongs with a spinal gun between them
+        for M in SIDES:
+            with k.xf(M @ move(0, W * 0.52, 0)):
+                pr = loft(resample([(Lh * 0.05, W * 0.3, H * 0.7, 0, p), (Lh * 0.3, W * 0.22, H * 0.5, 0, p), (Lh * 0.5, 0.4, 0.4, 0, p)], 6), hm, seg=36, sharp=30)
+                plates(pr, Lh * 0.07, Lh * 0.42, 0.3, PI - 0.3, int(Lh / 14), 5, [hm2, hm], th=0.35)
+                plates(pr, Lh * 0.07, Lh * 0.42, PI + 0.3, TAU - 0.3, int(Lh / 14), 4, [hm2, hm], th=0.3, skip=0.3)
+                greeble_loft(pr, Lh * 0.08, Lh * 0.4, 60, a0=0.5, span=PI - 1.0, hmax=0.9)
+                if LIT:
+                    hull_line(pr, Lh * 0.08, Lh * 0.46, PI, 0.1, 'glow_r', lift=0.15)
+        k.can(Lh * 0.16, Lh * 0.34, H * 0.36, 'tungsten', seg=24)
+        for q in range(5):
+            k.torus(Lh * (0.19 + q * 0.03), H * 0.42, 0.35, 'steel', seg=24, tseg=6)
+        k.lathe([(Lh * 0.34, H * 0.3), (Lh * 0.34, 0)], 'glow_r' if LIT else 'black', seg=16)
+    elif plan == 'hammer':                           # a wide head across the bow
+        hd = loft(resample([(Lh * 0.4, W * 1.35, H * 0.5, 0, 4), (Lh * 0.44, W * 1.5, H * 0.75, 0, 5), (Lh * 0.5, W * 1.5, H * 0.75, 0, 5), (Lh * 0.54, W * 1.2, H * 0.45, 0, 4)], 3), hm2, seg=44, sharp=30)
+        plates(hd, Lh * 0.41, Lh * 0.53, 0.2, PI - 0.2, 3, 12, [hm, hm2], th=0.4)
+        greeble_loft(hd, Lh * 0.41, Lh * 0.53, 60, a0=PI + 0.3, span=PI - 0.6, hmax=0.9)
+        for M in SIDES:
+            with k.xf(M):
+                turret(hd.frame(Lh * 0.47, PI / 2 - 0.9), r=2.6, barrels=2, blen=10.0)
+                k.box((Lh * 0.545, W * 0.9, 0), (0.3, W * 0.6, H * 0.5), 'glass' if LIT else 'glass_dark')
     anchors = [(hull.at(Lh * t, a)[0], W * 0.55) for t, a in ((0.2, 1.2), (-0.1, 0.4), (-0.3, 2.4), (0.05, 4.4), (-0.25, 5.2))]
     # armour belts: dorsal and ventral plates, a crimson run on each shoulder
     nx = int(Lh / 6)
-    plates(hull, -Lh * 0.44, Lh * 0.36, 0.25, PI - 0.25, nx, 11, ['gun2', 'gun2', 'gun'], th=0.4)
-    plates(hull, -Lh * 0.44, Lh * 0.3, PI + 0.35, TAU - 0.35, nx, 8, ['gun2', 'gun'], th=0.3, skip=0.3)
+    plates(hull, -Lh * 0.44, Lh * fb, 0.25, PI - 0.25, nx, 11, [hm2, hm2, hm], th=0.4)
+    plates(hull, -Lh * 0.44, Lh * min(fb, 0.3), PI + 0.35, TAU - 0.35, nx, 8, [hm2, hm], th=0.3, skip=0.3)
     for a in (0.2, PI - 0.2):
-        plates(hull, -Lh * 0.3, Lh * 0.22, a - 0.09, a + 0.09, int(nx * 0.6), 1, ['crimson'], th=0.5, skip=0.05)
+        plates(hull, -Lh * 0.3, Lh * min(fb, 0.22), a - 0.09, a + 0.09, int(nx * 0.6), 1, [acc], th=0.5, skip=0.05)
         if LIT:
-            hull_line(hull, -Lh * 0.4, Lh * 0.4, a - 0.16, 0.08, 'glow_r', lift=0.2)
+            hull_line(hull, -Lh * 0.4, Lh * min(fb, 0.4), a - 0.16, 0.08, 'glow_r', lift=0.2)
     # dorsal citadel in tiers, with a bridge
     tiers, tx, tl, tw = R.randint(2, 4), -Lh * R.uniform(0.02, 0.14), Lh * R.uniform(0.22, 0.32), W * 0.46
     z = hull.sec(tx)[2] * 0.88
     if R.random() < 0.3:
         tiers = 0
-        slab([(-Lh * 0.45, -W * 0.95), (Lh * 0.3, -W * 0.6), (Lh * 0.3, W * 0.6), (-Lh * 0.45, W * 0.95)], z + 0.6, z + 1.8, 'gun2', bevel=0.2)
+        slab([(-Lh * 0.45, -W * 0.95), (Lh * 0.3, -W * 0.6), (Lh * 0.3, W * 0.6), (-Lh * 0.45, W * 0.95)], z + 0.6, z + 1.8, hm2, bevel=0.2)
         for q in range(14):
             k.box((-Lh * 0.42 + q * Lh * 0.05, 0, z + 1.85), (Lh * 0.02, 0.5, 0.1), 'lamp' if LIT else 'grey')
         z += 1.8
@@ -444,7 +475,7 @@ def mk_blade(R, dmg):
     for i in range(tiers):
         th = 3.4 - i * 0.3
         kk = [(tx - tl / 2, tw * 0.8, th / 2, z + th / 2, 4), (tx - tl / 2 + 3, tw, th / 2, z + th / 2, 5), (tx + tl / 2 - 6, tw, th / 2, z + th / 2, 5), (tx + tl / 2, tw * 0.55, th / 2, z + th / 2, 3.5)]
-        tier = loft(kk, 'gun2' if i % 2 else 'gun', seg=36, sharp=35)
+        tier = loft(kk, hm2 if i % 2 else hm, seg=36, sharp=35)
         for a in (0.0, PI):
             windows_loft(tier, tx - tl / 2 + 4, tx + tl / 2 - 7, a, int(tl / 2.2), w=0.8, h=0.45)
         greeble_loft(tier, tx - tl / 2 + 2, tx + tl / 2 - 4, int(tl * 1.6), a0=PI * 0.3, span=PI * 0.4, hmax=1.4)
@@ -452,7 +483,7 @@ def mk_blade(R, dmg):
         tl *= 0.72
         tw *= 0.74
         tx += Lh * 0.012
-    k.box((tx + tl * 0.3, 0, z + 1.0), (tl * 0.55, tw * 1.7, 2.0), 'gun', bevel=0.3)
+    k.box((tx + tl * 0.3, 0, z + 1.0), (tl * 0.55, tw * 1.7, 2.0), hm, bevel=0.3)
     k.box((tx + tl * 0.58, 0, z + 1.1), (0.3, tw * 1.5, 0.9), 'glass' if LIT else 'glass_dark')
     mast((tx, 0, z + 2), 12.0)
     with k.xf(move(tx - tl * 0.2, 0, z + 2) @ orient((0, 0, 0), (0.2, 0.3, 0.93))):
@@ -460,7 +491,7 @@ def mk_blade(R, dmg):
     # guns
     nt = R.randint(3, 6)
     for i in range(nt):
-        x = Lh * (0.36 - 0.1 * i) if i < 3 else -Lh * (0.22 + 0.07 * (i - 3))
+        x = Lh * (fb - 0.1 * i) if i < 3 else -Lh * (0.22 + 0.07 * (i - 3))
         if abs(x - tx) < Lh * 0.16 and i >= 2:
             x = -Lh * (0.3 + 0.05 * i)
         turret(hull.frame(x, PI / 2), r=R.uniform(2.6, 3.6), barrels=R.choice([2, 2, 3]), blen=R.uniform(9, 15))
@@ -470,31 +501,31 @@ def mk_blade(R, dmg):
                 turret(hull.frame(Lh * (0.18 - 0.12 * i), 0.5), r=1.8, barrels=1, blen=7.0)
     # ventral keel and aft fins
     kz = -hull.sec(0)[2]
-    slab([(-Lh * 0.36, 0.5), (-Lh * 0.36, -0.5), (Lh * 0.2, -0.5), (Lh * 0.2, 0.5)], kz - R.uniform(4, 9), kz + 1, 'gun', bevel=0.15)
+    slab([(-Lh * 0.36, 0.5), (-Lh * 0.36, -0.5), (Lh * 0.2, -0.5), (Lh * 0.2, 0.5)], kz - R.uniform(4, 9), kz + 1, hm, bevel=0.15)
     fin, sw = R.uniform(14, 30), R.uniform(0.3, 0.9)
     for M in SIDES:
         with k.xf(M):
             y0 = hull.sec(-Lh * 0.36)[1] * 0.9
             for dz, tilt in ((0, R.uniform(-0.25, 0.45)),) + (((0, -0.9),) if R.random() < 0.5 else ()):
                 with k.xf(move(-Lh * 0.36, y0, 0) @ rotX(tilt)):
-                    slab([(-12, 0), (16, 0), (16 - fin * sw - 6, fin), (-12 - fin * sw * 0.4, fin)], -0.45, 0.45, 'gun2', bevel=0.12)
-                    slab([(-11, 1.5), (-9, 1.5), (-9 - fin * sw * 0.4, fin - 1), (-11 - fin * sw * 0.4, fin - 1)], 0.45, 0.6, 'crimson')
+                    slab([(-12, 0), (16, 0), (16 - fin * sw - 6, fin), (-12 - fin * sw * 0.4, fin)], -0.45, 0.45, hm2, bevel=0.12)
+                    slab([(-11, 1.5), (-9, 1.5), (-9 - fin * sw * 0.4, fin - 1), (-11 - fin * sw * 0.4, fin - 1)], 0.45, 0.6, acc)
     # a sponson on each side with its own engine
     for M in SIDES:
         with k.xf(M @ move(0, W * 0.98, -H * 0.15)):
             sl = Lh * 0.36
-            sp = loft(resample([(-Lh * 0.47, W * 0.17, H * 0.45, 0, 3), (-Lh * 0.47 + sl * 0.5, W * 0.21, H * 0.52, 0, 3), (-Lh * 0.47 + sl, 0.4, 0.4, 0, 2)], 5), 'gun2', seg=28)
-            plates(sp, -Lh * 0.45, -Lh * 0.47 + sl * 0.7, 0.3, PI - 0.3, 6, 3, ['gun', 'gun2'], th=0.3)
+            sp = loft(resample([(-Lh * 0.47, W * 0.17, H * 0.45, 0, 3), (-Lh * 0.47 + sl * 0.5, W * 0.21, H * 0.52, 0, 3), (-Lh * 0.47 + sl, 0.4, 0.4, 0, 2)], 5), hm2, seg=28)
+            plates(sp, -Lh * 0.45, -Lh * 0.47 + sl * 0.7, 0.3, PI - 0.3, 6, 3, [hm, hm2], th=0.3)
             engine(-Lh * 0.47 - 3.2, 0, 0, min(W * 0.15, H * 0.42), glow='glow_r')
-            k.box((-Lh * 0.3, -W * 0.14, 0), (sl * 0.5, W * 0.3, H * 0.3), 'gun', bevel=0.2)
+            k.box((-Lh * 0.3, -W * 0.14, 0), (sl * 0.5, W * 0.3, H * 0.3), hm, bevel=0.2)
     # main engines across the stern, in a shroud
     ne = R.randint(2, 5)
     er = min(H * 0.6, W * 1.5 / ne * 0.48)
-    k.box((-Lh / 2 - 1.5, 0, 0), (3.0, W * 1.36, H * 1.3), 'gun2', bevel=0.4)
+    k.box((-Lh / 2 - 1.5, 0, 0), (3.0, W * 1.36, H * 1.3), hm2, bevel=0.4)
     for i in range(ne):
         engine(-Lh / 2 - 3 - er * 1.4, (i - (ne - 1) / 2) * W * 1.3 / ne, 0, er, glow='glow_r')
     greeble_loft(hull, -Lh * 0.46, -Lh * 0.3, 220, a0=0.4, span=PI - 0.8, hmax=1.6, big=1.3)
-    greeble_loft(hull, -Lh * 0.3, Lh * 0.36, 260, a0=PI + 0.5, span=PI - 1.0, hmax=1.0)
+    greeble_loft(hull, -Lh * 0.3, Lh * fb, 260, a0=PI + 0.5, span=PI - 1.0, hmax=1.0)
     if dmg:
         guts(hull, -Lh * 0.46, Lh * 0.4, 10.0)
     return anchors
@@ -505,9 +536,16 @@ def mk_manta(R, dmg):
     Lh = R.uniform(130, 230)
     W, H = Lh * R.uniform(0.11, 0.17), Lh * R.uniform(0.035, 0.055)
     nose = R.choice([0.3, 0.55, 0.8])
+    plan = R.choice(['manta', 'manta', 'ray', 'squid'])
+    skin, vein = R.choice([('chitin', 'vein'), ('chitin', 'vein'), ('chitin_r', 'vein_o'), ('chitin_p', 'vein_w')])
+    if plan == 'ray':
+        W, H = W * 1.7, H * 0.8
+    elif plan == 'squid':
+        W = W * 0.42
+        H = W * 0.85
     keys = [(-Lh / 2, W * 0.3, H * 0.5, 0, 2), (-Lh * 0.36, W * 0.8, H * 0.9, 0, 2.2), (-Lh * 0.1, W, H, H * 0.1, 2.3), (Lh * 0.2, W * 0.7, H * 0.85, H * 0.2, 2.2),
             (Lh * 0.4, W * 0.32 * nose + W * 0.08, H * 0.5, H * 0.15, 2), (Lh / 2, 0.4, 0.3, 0, 2)]
-    hull = loft(resample(keys, 7), 'chitin', seg=64, sharp=60)
+    hull = loft(resample(keys, 7), skin, seg=64, sharp=60)
     anchors = [(hull.at(Lh * t, a)[0], W * 0.6) for t, a in ((0.15, 1.3), (-0.15, 0.6), (-0.3, 2.3), (0.0, 4.6))]
     nr = int(Lh / 4.5)
     for i in range(nr):
@@ -516,21 +554,45 @@ def mk_manta(R, dmg):
     # wings: lofts whose own axis runs out and back
     span, sweep = Lh * R.uniform(0.28, 0.5), R.uniform(0.35, 0.9)
     nw = R.choice([1, 1, 2])
+    if plan == 'ray':
+        span, sweep = span * 1.3, sweep * 0.4
+    elif plan == 'squid':
+        nw = 0
+        for M in SIDES:                                  # mantle fins near the bow
+            with k.xf(M @ move(Lh * 0.25, W * 0.6, 0) @ rotZ(PI / 2 + 0.9)):
+                fn = loft(resample([(0, Lh * 0.12, H * 0.2, 0, 2), (Lh * 0.14, Lh * 0.07, H * 0.12, 0, 2), (Lh * 0.22, 0.3, 0.15, 0, 2)], 5), skin, seg=32, sharp=60)
+                for j in range(6):
+                    rib(fn, Lh * (0.02 + 0.03 * j), 0.4, 'chitin2', lift=1.03, seg=32)
+        for i in range(R.randint(6, 10)):                # long trailing arms
+            a = i * TAU / 8 + 0.3
+            p0 = hull.at(-Lh * 0.46, a)[0]
+            ln = Lh * R.uniform(0.5, 1.0)
+            pts = [tuple(p0)] + [(p0.x - ln * j / 6, p0.y * (1 + j * 0.5) + math.sin(j * 1.3 + i) * W * 0.5, p0.z * (1 + j * 0.5) + math.cos(j * 1.1 + i * 2) * W * 0.5) for j in range(1, 7)]
+            for q, f in enumerate((1.0, 0.85, 0.7, 0.55, 0.4, 0.25)):
+                k.tube(pts[q], pts[q + 1], W * 0.09 * f, 'chitin2', seg=8, r2=W * 0.09 * (f - 0.15))
+                k.sphere(pts[q + 1], W * 0.09 * (f - 0.15) * 1.03, 'chitin2', seg=8, rings=4)
+                if q % 2 == 0:
+                    k.sphere(pts[q + 1], W * 0.09 * (f - 0.15) * 1.3, vein if LIT else 'dark', seg=6, rings=3, sx=0.3)
+    if R.random() < 0.45:                                # a dorsal sail
+        with k.xf(rotX(PI / 2)):
+            sh = Lh * R.uniform(0.05, 0.11)
+            slab([(-Lh * 0.3, H * 0.7), (Lh * 0.12, H * 0.7), (-Lh * 0.14, H * 0.7 + sh), (-Lh * 0.33, H * 0.7 + sh * 0.8)], -0.3, 0.3, 'chitin2', bevel=0.1)
+            slab([(-Lh * 0.3, H * 0.7 + sh * 0.2), (-Lh * 0.02, H * 0.7 + sh * 0.2), (-Lh * 0.16, H * 0.7 + sh * 0.85), (-Lh * 0.31, H * 0.7 + sh * 0.7)], -0.36, 0.36, skin)
     for M in SIDES:
         for wi in range(nw):
             xr = -Lh * 0.08 - wi * Lh * 0.24
             sc = 1.0 - wi * 0.35
             with k.xf(M @ move(xr, W * 0.55, H * 0.1) @ rotZ(PI / 2 + sweep) @ rotX(R.uniform(-0.12, 0.2))):
                 ch = Lh * 0.17 * sc
-                wing = loft(resample([(0, ch, H * 0.5, 0, 2), (span * 0.3 * sc, ch * 0.75, H * 0.36, 0, 2), (span * 0.75 * sc, ch * 0.38, H * 0.2, 0, 2), (span * sc, 0.3, 0.15, 0, 2)], 6), 'chitin', seg=40, sharp=60)
+                wing = loft(resample([(0, ch, H * 0.5, 0, 2), (span * 0.3 * sc, ch * 0.75, H * 0.36, 0, 2), (span * 0.75 * sc, ch * 0.38, H * 0.2, 0, 2), (span * sc, 0.3, 0.15, 0, 2)], 6), skin, seg=40, sharp=60)
                 for j in range(9):
                     rib(wing, span * sc * (0.08 + 0.1 * j), 0.5, 'chitin2', lift=1.02, seg=40)
                 for a in (0.0, PI):
-                    hull_line(wing, 2, span * sc * 0.95, a, 0.07, 'vein' if LIT else 'dark', lift=0.1, step=2.0)
+                    hull_line(wing, 2, span * sc * 0.95, a, 0.07, vein if LIT else 'dark', lift=0.1, step=2.0)
                 anchors.append((k.M @ Vector((span * sc * 0.5, 0, 0)), ch * 0.7))
     # glow veins along the body, sensor blisters, barbels, tail spines
     for a in (0.35, PI - 0.35, PI / 2, PI + 0.5, TAU - 0.5):
-        hull_line(hull, -Lh * 0.42, Lh * 0.42, a, 0.09, 'vein' if LIT else 'dark', lift=0.12)
+        hull_line(hull, -Lh * 0.42, Lh * 0.42, a, 0.09, vein if LIT else 'dark', lift=0.12)
     for i in range(R.randint(3, 7)):
         x = Lh * (0.36 - i * 0.06)
         for M in SIDES:
@@ -552,13 +614,25 @@ def mk_manta(R, dmg):
         y = (i - (nv - 1) / 2) * W * 0.5 / nv * 2
         with k.xf(move(-Lh / 2 - 1.0, y, 0)):
             loft([(-3.0, W * 0.5 / nv * 0.8, H * 0.34, 0, 4), (2.5, W * 0.5 / nv * 0.7, H * 0.3, 0, 4)], 'chitin2', seg=20, caps=False)
-            loft([(-2.0, W * 0.5 / nv * 0.62, H * 0.24, 0, 4), (-1.9, W * 0.5 / nv * 0.62, H * 0.24, 0, 4)], 'vein' if LIT else 'black', seg=20)
+            loft([(-2.0, W * 0.5 / nv * 0.62, H * 0.24, 0, 4), (-1.9, W * 0.5 / nv * 0.62, H * 0.24, 0, 4)], vein if LIT else 'black', seg=20)
     greeble_loft(hull, -Lh * 0.4, Lh * 0.35, 160, a0=PI * 0.35, span=PI * 0.3, hmax=0.6, mats=['chitin2', 'dark', 'chitin2'])
     if dmg:
         guts(hull, -Lh * 0.44, Lh * 0.4, 8.0)
     return anchors
 
 
+_extra('gun_s', lambda: K.panel('gun_s', (0.3, 0.26, 0.19), (0.24, 0.21, 0.15), size=(5.2, 2.6), metal=0.5, rough=0.5, seam=0.035, seam_mul=0.3, grime=0.45))
+_extra('gun_s2', lambda: K.panel('gun_s2', (0.4, 0.35, 0.26), (0.33, 0.29, 0.21), size=(2.6, 1.3), metal=0.5, rough=0.45, seam=0.03, grime=0.4))
+_extra('gun_w', lambda: K.panel('gun_w', (0.42, 0.44, 0.47), (0.35, 0.37, 0.4), size=(5.2, 2.6), metal=0.6, rough=0.4, seam=0.035, seam_mul=0.3, grime=0.35))
+_extra('gun_w2', lambda: K.panel('gun_w2', (0.56, 0.58, 0.61), (0.48, 0.5, 0.53), size=(2.6, 1.3), metal=0.6, rough=0.38, seam=0.03, grime=0.3))
+_extra('chitin_r', lambda: K.panel('chitin_r', (0.2, 0.035, 0.03), (0.14, 0.025, 0.03), size=(7.0, 1.1), metal=0.6, rough=0.3, seam=0.02, seam_mul=0.5, grime=0.25, coat=0.6, wob=0.03))
+_extra('chitin_p', lambda: K.panel('chitin_p', (0.5, 0.46, 0.36), (0.42, 0.38, 0.3), size=(7.0, 1.1), metal=0.3, rough=0.35, seam=0.02, seam_mul=0.5, grime=0.35, coat=0.5, wob=0.03))
+_extra('vein_o', lambda: K.emit('vein_o', (1.0, 0.45, 0.1), 3.0))
+_extra('vein_w', lambda: K.emit('vein_w', (0.8, 0.9, 1.0), 3.0))
+_extra('ice', lambda: K.plain('ice', (0.3, 0.45, 0.6), rough=0.08, metal=0.4, rvar=0.05, grime=0.05, coat=1.0))
+_extra('ice2', lambda: K.plain('ice2', (0.6, 0.75, 0.9), rough=0.12, metal=0.5, rvar=0.08, grime=0.08, coat=0.6))
+_extra('amberc', lambda: K.plain('amberc', (0.35, 0.16, 0.02), rough=0.1, metal=0.5, rvar=0.05, grime=0.05, coat=1.0))
+_extra('amberc2', lambda: K.plain('amberc2', (0.7, 0.4, 0.08), rough=0.14, metal=0.6, rvar=0.08, grime=0.08, coat=0.6))
 _extra('patch_y', lambda: K.plain('patch_y', (0.45, 0.33, 0.06), rough=0.6, grime=0.6))
 _extra('patch_b', lambda: K.panel('patch_b', (0.07, 0.2, 0.22), (0.05, 0.15, 0.17), size=(2.0, 1.2), rough=0.6, grime=0.7))
 _extra('chrome', lambda: K.plain('chrome', (0.8, 0.8, 0.83), rough=0.14, metal=1.0, rvar=0.08, grime=0.1))
@@ -771,13 +845,18 @@ def mk_bubble(R, dmg):
 def mk_radial(R, dmg):
     n, Lh = R.randint(3, 6), R.uniform(70, 150)
     rb = Lh * R.uniform(0.07, 0.12)
-    hull = loft(resample(round_keys([(-Lh / 2, rb * 0.6), (-Lh * 0.3, rb), (Lh * 0.1, rb * 0.9), (Lh * 0.35, rb * 0.5), (Lh / 2, 0.3)]), 6), 'bronze', seg=48, sharp=50)
+    skin, trim = R.choice([('bronze', 'verdi'), ('bronze', 'verdi'), ('chrome', 'blue'), ('ivory', 'crimson'), ('teal', 'chitin2')])
+    form = R.choice(['spindle', 'bell', 'double'])
+    prof = {'spindle': [(-Lh / 2, rb * 0.6), (-Lh * 0.3, rb), (Lh * 0.1, rb * 0.9), (Lh * 0.35, rb * 0.5), (Lh / 2, 0.3)],
+            'bell': [(-Lh / 2, rb * 1.7), (-Lh * 0.38, rb * 1.5), (-Lh * 0.2, rb * 0.8), (Lh * 0.1, rb * 0.9), (Lh * 0.35, rb * 0.5), (Lh / 2, 0.3)],
+            'double': [(-Lh / 2, rb * 0.5), (-Lh * 0.3, rb * 1.2), (-Lh * 0.08, rb * 0.45), (Lh * 0.15, rb * 1.05), (Lh * 0.38, rb * 0.5), (Lh / 2, 0.3)]}[form]
+    hull = loft(resample(round_keys(prof), 6), skin, seg=48, sharp=50)
     for _ in range(R.randint(4, 9)):
-        rib(hull, R.uniform(-Lh * 0.42, Lh * 0.3), R.uniform(0.6, 2), R.choice(['verdi', 'verdi', 'dark']), lift=1.02, seg=48)
+        rib(hull, R.uniform(-Lh * 0.42, Lh * 0.3), R.uniform(0.6, 2), R.choice([trim, trim, 'dark']), lift=1.02, seg=48)
     for a in [j * TAU / n for j in range(n)]:
         windows_loft(hull, -Lh * 0.1, Lh * 0.3, a, int(Lh / 7), w=0.8, h=0.8)
     k.sphere((Lh * 0.36, 0, 0), rb * 0.52, 'glass_dark', seg=28, rings=14)
-    greeble_loft(hull, -Lh * 0.44, Lh * 0.2, 180, hmax=0.8, mats=['chitin2', 'verdi', 'dark', 'steel'])
+    greeble_loft(hull, -Lh * 0.44, Lh * 0.2, 180, hmax=0.8, mats=['chitin2', trim, 'dark', 'steel'])
     Rp, pl, px, pr = rb * R.uniform(2.5, 4.5), Lh * R.uniform(0.3, 0.6), Lh * R.uniform(-0.3, 0.1), rb * R.uniform(0.3, 0.5)
     style, two = R.randint(0, 2), R.random() < 0.3
     anchors = [(hull.at(Lh * t, a)[0], rb * 1.3) for t, a in ((0.1, 1.2), (-0.2, 3.0), (-0.35, 5.0))]
@@ -788,20 +867,22 @@ def mk_radial(R, dmg):
             with k.xf(rotX(a)):
                 with k.xf(move(q, rp, 0)):
                     if style == 2:
-                        slab([(-pl / 2, -pr), (pl / 2, -pr * 0.3), (pl / 2, pr * 0.3), (-pl / 2, pr)], -pr * 1.6, pr * 1.6, 'bronze', bevel=0.15)
+                        slab([(-pl / 2, -pr), (pl / 2, -pr * 0.2), (pl / 2, pr * 0.9), (-pl * 0.2, pr * 2.6), (-pl / 2, pr * 2.2)], -0.4, 0.4, skin, bevel=0.12)
+                        slab([(-pl * 0.45, -pr * 0.5), (pl * 0.3, pr * 0.1), (-pl * 0.2, pr * 1.9), (-pl * 0.45, pr * 1.7)], -0.5, 0.5, trim, bevel=0.06)
+                        k.tube((-pl / 2, pr * 2.3, 0), (-pl * 0.2, pr * 2.7, 0), 0.22, 'glow_a' if LIT else 'dark', seg=6)
                     else:
-                        loft(resample(round_keys([(-pl / 2, pr * 0.5), (-pl * 0.2, pr), (pl * 0.3, pr * 0.8), (pl / 2, 0.2)]), 5), 'bronze', seg=28)
+                        loft(resample(round_keys([(-pl / 2, pr * 0.5), (-pl * 0.2, pr), (pl * 0.3, pr * 0.8), (pl / 2, 0.2)]), 5), skin, seg=28)
                     for j in range(int(pl / 3)):
-                        if style != 1 or j % 2:
-                            k.torus(-pl * 0.4 + j * 2.6, pr * 1.3, 0.3, 'verdi' if j % 2 else 'chitin2', seg=24, tseg=6)
+                        if style == 0 or (style == 1 and j % 2):
+                            k.torus(-pl * 0.4 + j * 2.6, pr * 1.3, 0.3, trim if j % 2 else 'chitin2', seg=24, tseg=6)
                     k.lathe([(-pl / 2 - 0.1, pr * 0.45), (-pl / 2 - 0.1, 0)], 'glow_a' if LIT else 'black', seg=16)
-                k.tube((q - pl * 0.2, rb * 0.8, 0), (q - pl * 0.1, rp - pr, 0), 0.5, 'bronze', seg=8)
-                k.tube((q + pl * 0.2, rb * 0.6, 0), (q + pl * 0.1, rp - pr, 0), 0.35, 'verdi', seg=8)
+                k.tube((q - pl * 0.2, rb * 0.8, 0), (q - pl * 0.1, rp - pr, 0), 0.5, skin, seg=8)
+                k.tube((q + pl * 0.2, rb * 0.6, 0), (q + pl * 0.1, rp - pr, 0), 0.35, trim, seg=8)
                 if ring == 0:
-                    slab([(-Lh * 0.46, rb * 0.6), (-Lh * 0.2, rb * 0.8), (-Lh * 0.42, rb * R.uniform(1.8, 3))], -0.2, 0.2, 'verdi', bevel=0.06)
+                    slab([(-Lh * 0.46, rb * 0.6), (-Lh * 0.2, rb * 0.8), (-Lh * 0.42, rb * R.uniform(1.8, 3))], -0.2, 0.2, trim, bevel=0.06)
             anchors.append((rotX(a) @ Vector((q, rp, 0)), pr * 2.5))
     if R.random() < 0.5:
-        k.torus(px, Rp, 0.7, 'bronze', seg=72, tseg=8)
+        k.torus(px, Rp, 0.7, skin, seg=72, tseg=8)
     engine(-Lh / 2 - rb * 0.8, 0, 0, rb * 0.6, glow='glow_a')
     if dmg:
         guts(hull, -Lh * 0.44, Lh * 0.3, 7.0)
@@ -940,33 +1021,61 @@ def mk_ark(R, dmg):
 
 # ------------------------------------------------------------------ maker 10: crystal ships
 def mk_shard(R, dmg):
-    def shard(ln, w, seg, mat, glow):
+    body, body2, glow = R.choice([('obsid', 'facet', 'ameth'), ('obsid', 'facet', 'ameth'), ('ice', 'ice2', 'vein_w'), ('amberc', 'amberc2', 'glow_a')])
+    gl = glow if LIT else 'dark'
+
+    def shard(ln, w, seg, mat, glow_p, studs=0):
+        """One crystal along local x, with glowing edges, small crystals grown on its faces and fracture bands."""
         t = R.uniform(0.25, 0.6)
         f = [R.uniform(0.6, 1.0) for _ in range(3)]
         L = loft([(-ln * t, 0.15, 0.15, 0, 2), (-ln * t * 0.5, w * 0.8, w * 0.8 * f[0], 0, 2), (0, w, w * f[1], 0, 2), (ln * (1 - t) * 0.6, w * 0.7, w * 0.7 * f[2], 0, 2),
                   (ln * (1 - t), 0.1, 0.1, 0, 2)], mat, seg=seg, caps=False, sharp=8)
-        if glow:
-            for j in range(seg):
-                if R.random() < 0.8:
-                    hull_line(L, -ln * t * 0.9, ln * (1 - t) * 0.9, j * TAU / seg, 0.11, 'ameth' if LIT else 'dark', lift=0.04, step=ln / 8)
+        for q in range(seg):
+            if R.random() < glow_p:
+                hull_line(L, -ln * t * 0.9, ln * (1 - t) * 0.9, q * TAU / seg, max(0.06, w * 0.02), gl, lift=0.04, step=ln / 8)
+        for _ in range(studs):
+            x, a = R.uniform(-ln * t * 0.7, ln * (1 - t) * 0.7), R.uniform(0, TAU)
+            with k.xf(L.frame(x, a) @ rotZ(R.uniform(0.6, 1.5)) @ rotX(R.uniform(0, TAU))):
+                sw = w * R.uniform(0.12, 0.4)
+                sl = sw * R.uniform(3, 7)
+                loft([(-sl * 0.2, 0.05, 0.05, 0, 2), (0, sw, sw * R.uniform(0.6, 1), 0, 2), (sl * 0.5, sw * 0.7, sw * 0.6, 0, 2), (sl, 0.04, 0.04, 0, 2)],
+                     R.choice([mat, body2, body2]), seg=R.choice([4, 5, 6]), caps=False, sharp=8)
+        for _ in range(studs // 12):
+            rib(L, R.uniform(-ln * t * 0.6, ln * (1 - t) * 0.6), w * 0.04 + 0.1, gl, lift=1.004, seg=seg)
         return L, t
 
+    form = R.choice(['spear', 'spear', 'bundle', 'star', 'crown'])
     Lh = R.uniform(120, 240)
     w, seg = Lh * R.uniform(0.05, 0.09), R.choice([5, 6, 7])
-    main, t0 = shard(Lh, w, seg, 'obsid', True)
-    anchors = [(Vector((0, 0, 0)), w * 1.4), (Vector((Lh * 0.2, 0, 0)), w), (Vector((-Lh * 0.15, 0, 0)), w)]
-    for _ in range(R.randint(10, 24)):
-        M = move(R.uniform(-Lh * 0.25, Lh * 0.3), 0, 0) @ rotX(R.uniform(0, TAU)) @ rotZ(R.uniform(0.25, 1.2) * R.choice([-1, 1]))
+    anchors, main, t0 = [], None, 0.4
+    if form == 'bundle':
+        for i in range(R.randint(3, 5)):
+            a = i * TAU / 4 + R.uniform(-0.3, 0.3)
+            with k.xf(move(R.uniform(-0.1, 0.1) * Lh, math.cos(a) * w * 0.9, math.sin(a) * w * 0.9) @ rotZ(R.uniform(-0.08, 0.08)) @ rotY(R.uniform(-0.08, 0.08))):
+                shard(Lh * R.uniform(0.6, 1.0), w * R.uniform(0.6, 0.9), seg, body, 0.8, studs=40)
+                anchors.append((k.M @ Vector((0, 0, 0)), w))
+    else:
+        main, t0 = shard(Lh, w, seg, body, 0.8, studs=90)
+    anchors += [(Vector((0, 0, 0)), w * 1.4), (Vector((Lh * 0.2, 0, 0)), w), (Vector((-Lh * 0.15, 0, 0)), w)]
+    big = form == 'star'
+    for _ in range({'spear': R.randint(6, 12), 'bundle': R.randint(4, 8), 'star': R.randint(14, 26), 'crown': R.randint(4, 8)}[form]):
+        M = move(R.uniform(-Lh * 0.25, Lh * 0.3) * (0.3 if big else 1.0), 0, 0) @ rotX(R.uniform(0, TAU)) @ rotZ(R.uniform(0.5 if big else 0.25, 1.5 if big else 1.1) * R.choice([-1, 1]))
         with k.xf(M):
-            ln = Lh * R.uniform(0.15, 0.5)
-            shard(ln, w * R.uniform(0.25, 0.6), R.choice([4, 5, 6]), R.choice(['obsid', 'facet', 'facet']), R.random() < 0.6)
+            ln = Lh * R.uniform(0.2, 0.6 if big else 0.45)
+            shard(ln, w * R.uniform(0.25, 0.6), R.choice([4, 5, 6]), R.choice([body, body2, body2]), 0.6, studs=12)
             anchors.append((k.M @ Vector((ln * 0.3, 0, 0)), w))
-    for _ in range(R.randint(6, 16)):
-        M = move(-Lh * R.uniform(0.3, 0.6), R.uniform(-1, 1) * w * 3, R.uniform(-1, 1) * w * 3) @ rotX(R.uniform(0, TAU)) @ rotY(R.uniform(0, TAU))
-        with k.xf(M):
-            shard(Lh * R.uniform(0.03, 0.1), w * R.uniform(0.12, 0.3), R.choice([4, 5]), R.choice(['facet', 'obsid']), R.random() < 0.4)
-    k.sphere((-Lh * t0 * 0.3, 0, 0), w * 0.45, 'ameth' if LIT else 'facet', seg=10, rings=6, sharp=10)
-    if dmg:
+    if form == 'crown':                                      # an ordered ring of blades round the stern
+        n, Rr = R.randint(6, 12), w * R.uniform(2.5, 4.0)
+        for i in range(n):
+            with k.xf(rotX(i * TAU / n) @ move(-Lh * 0.2, Rr, 0) @ rotZ(-0.15)):
+                shard(Lh * 0.35, w * 0.3, 4, body2, 1.0, studs=6)
+        k.torus(-Lh * 0.2, Rr, w * 0.08, gl, seg=n * 4, tseg=4, sharp=10)
+    n, Rr, xa = R.randint(8, 16), w * R.uniform(1.6, 2.6), -Lh * R.uniform(0.42, 0.5)      # the drive: a ring of small floating crystals
+    for i in range(n):
+        with k.xf(rotX(i * TAU / n) @ move(xa, Rr, 0)):
+            shard(Lh * 0.07, w * 0.18, 4, body2, 1.0)
+    k.sphere((xa, 0, 0), w * 0.35, gl, seg=10, rings=6, sharp=10)
+    if dmg and main is not None:
         guts(main, -Lh * t0 * 0.8, Lh * (1 - t0) * 0.7, 9.0)
     return anchors
 
@@ -974,7 +1083,7 @@ def mk_shard(R, dmg):
 MAKERS = [('Hauler', mk_hauler, ['iron', 'white', 'ctr1', 'ctr2', 'grey']), ('Blade', mk_blade, ['gun', 'gun2', 'gun2']), ('Manta', mk_manta, ['chitin', 'chitin2', 'chitin']),
            ('Trader', mk_trader, ['rust', 'iron', 'patch_y', 'patch_b']), ('Needle', mk_needle, ['ivory', 'chrome', 'white']), ('Bubble', mk_bubble, ['white', 'gold', 'silver', 'grey']),
            ('Radial', mk_radial, ['bronze', 'verdi', 'chitin2']), ('Lattice', mk_lattice, ['iron', 'hazard', 'truss', 'grey']), ('Ark', mk_ark, ['ivory', 'teal', 'grey', 'white']),
-           ('Shard', mk_shard, ['obsid', 'facet', 'facet'])]
+           ('Shard', mk_shard, ['obsid', 'facet', 'ice2', 'amberc2'])]
 BANDS = ['Whole', 'Scarred', 'Holed', 'Gutted', 'Broken', 'Wreckage']
 
 
