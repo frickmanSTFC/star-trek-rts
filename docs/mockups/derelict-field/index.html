@@ -1,0 +1,555 @@
+<title>The Graveyard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Antonio:wght@500;700&family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&display=swap">
+<style>
+/* Layout: design-review page like docs/mockups/space-jobs. Header, then one live bench (3D site view on the left,
+   scan readout and jobs on the right, stacked on a phone), then the rules as short tables. The page shell follows
+   the theme (dark first); the site view and readout keep the game's helm colours (HelmScreen.cs) in both themes. */
+:root {
+  color-scheme: dark;
+  --page: #06080e; --page-2: #0d1322; --ink: #e8ecf5; --dim: #97a3bd; --rule: #252e46; --mark: #f2a65a; --focus: #9ed1ff;
+  --good: #8fd16a; --warn: #f0b840; --bad: #ef6b5e;
+  /* helm, fixed in both themes */
+  --h-bg: #000; --h-panel: #0a0c13; --h-panel-2: #11141d; --h-line: #272b38;
+  --h-peach: #f2a65a; --h-lav: #a9a3e0; --h-sky: #7fb0e8; --h-rust: #c8664a; --h-cyan: #5ff2e6; --h-green: #9be37a;
+  --h-red: #e8645a; --h-amber: #f5c04a; --h-pink: #e88ad8; --h-ink: #f2e6d8; --h-grey: #3d404b; --h-greytext: #8d909a;
+  --display: "Antonio", "Barlow Condensed", "Arial Narrow", sans-serif;
+  --body: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --label: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) { color-scheme: light; --page: #eceff5; --page-2: #ffffff; --ink: #151b29; --dim: #4e5970; --rule: #cdd3e0; --mark: #a8561a; --focus: #1f5fbf; --good: #2f7a1c; --warn: #8a5f00; --bad: #b3261e; }
+}
+:root[data-theme="light"] { color-scheme: light; --page: #eceff5; --page-2: #ffffff; --ink: #151b29; --dim: #4e5970; --rule: #cdd3e0; --mark: #a8561a; --focus: #1f5fbf; --good: #2f7a1c; --warn: #8a5f00; --bad: #b3261e; }
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { background: var(--page); color: var(--ink); font: 15px/1.55 var(--body); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 28px 64px; }
+.wrap { max-width: 1280px; margin: 0 auto; display: grid; gap: 26px; }
+.wrap > * { min-width: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+h1, h2, h3 { text-wrap: balance; }
+header.page h1 { font: 700 clamp(34px, 5vw, 54px)/1 var(--display); letter-spacing: .04em; text-transform: uppercase; margin: 0 0 10px; }
+header.page p { margin: 0 0 8px; color: var(--dim); max-width: 68ch; }
+.eyebrow { display: inline-block; font: 600 13px/1 var(--label); letter-spacing: .16em; text-transform: uppercase; color: var(--mark);
+  border: 1px solid var(--mark); border-radius: 12px; padding: 5px 10px; margin-bottom: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.chip { font: 600 13px/1 var(--label); letter-spacing: .08em; text-transform: uppercase; border-radius: 12px; padding: 6px 10px; border: 1px solid var(--rule); background: var(--page-2); }
+.chip.yes { border-color: var(--good); color: var(--good); }
+.chip.open { border-color: var(--warn); color: var(--warn); }
+h2 { font: 700 26px/1.1 var(--display); letter-spacing: .05em; text-transform: uppercase; margin: 0 0 4px; }
+section > p { margin: 0 0 12px; color: var(--dim); max-width: 68ch; }
+.cap { font: 600 12px/1.3 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+
+/* ------------------------------------------------------------ bench */
+.bench { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: 6px; background: var(--h-bg); border-radius: 12px; padding: 6px; color: var(--h-ink); }
+.bench > * { min-width: 0; }
+.left { display: grid; gap: 6px; align-content: start; }
+.stage { position: relative; aspect-ratio: 16 / 10; max-width: 100%; background: #01020a; border-radius: 8px; overflow: hidden; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.stage .nogl { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; color: var(--h-greytext); }
+.hud { position: absolute; left: 10px; right: 10px; top: 8px; display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; pointer-events: none;
+  font: 600 12px/1.2 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--h-greytext); }
+.hud b { display: block; color: var(--h-ink); font: 700 17px/1.1 var(--display); letter-spacing: .1em; }
+.hud .prog { text-align: right; min-width: 120px; }
+.meter { height: 6px; background: #1a1d27; border-radius: 3px; overflow: hidden; margin-top: 5px; }
+.meter i { display: block; height: 100%; width: 0; background: var(--h-cyan); }
+.legend { position: absolute; right: 10px; bottom: 8px; justify-content: flex-end; display: flex; flex-wrap: wrap; gap: 4px 12px; pointer-events: none;
+  font: 600 11px/1.2 var(--label); letter-spacing: .12em; text-transform: uppercase; color: var(--h-greytext); }
+.legend span { opacity: .35; }
+.legend span.on { opacity: 1; color: var(--h-ink); }
+.legend i { display: inline-block; width: 14px; height: 3px; vertical-align: middle; margin-right: 5px; background: var(--c); box-shadow: 0 0 6px var(--c); }
+.pins { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.pin { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 5px; white-space: nowrap;
+  font: 600 11px/1 var(--label); letter-spacing: .08em; text-transform: uppercase; color: var(--h-ink); }
+.pin i { width: 9px; height: 9px; border: 2px solid var(--c); border-radius: 50%; box-shadow: 0 0 8px var(--c); flex: none; }
+.pin em { font-style: normal; background: rgba(4, 6, 12, .78); border-left: 2px solid var(--c); padding: 3px 6px; }
+.row { display: flex; flex-wrap: wrap; gap: 4px; }
+.row .cap { flex-basis: 100%; color: var(--h-greytext); padding: 4px 4px 0; }
+.pick { flex: 1 1 110px; text-align: left; border: 0; background: var(--h-panel-2); color: var(--h-greytext); padding: 7px 9px; border-radius: 4px;
+  font: 600 12px/1.2 var(--label); letter-spacing: .08em; text-transform: uppercase; }
+.pick b { display: block; color: var(--h-ink); font: 700 15px/1.1 var(--display); letter-spacing: .08em; }
+.pick[aria-pressed="true"] { background: var(--h-lav); color: #1a1830; }
+.pick[aria-pressed="true"] b { color: #000; }
+.pick .done { color: var(--h-green); }
+.pick[aria-pressed="true"] .done { color: #0b3b00; }
+.go { border: 0; background: var(--h-peach); color: #000; border-radius: 4px; padding: 10px 14px; font: 700 16px/1 var(--display); letter-spacing: .12em; text-transform: uppercase; }
+.go[disabled] { background: var(--h-grey); color: #000; cursor: default; }
+
+.read { background: var(--h-panel); border-radius: 8px; padding: 10px 12px; display: grid; gap: 10px; align-content: start; }
+.read h3 { margin: 0; font: 700 18px/1.1 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--h-peach); }
+.read .sub { color: var(--h-greytext); font: 500 13px/1.3 var(--body); }
+.rd { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 2px 8px; align-items: center; padding: 4px 0; border-top: 1px solid var(--h-line); }
+.rd .k { font: 600 12px/1.1 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--c); }
+.rd .v { font: 500 13px/1.25 var(--body); color: var(--h-ink); }
+.rd.off .v { color: var(--h-greytext); }
+.rd.off .k { color: var(--h-grey); }
+.rd .bar { grid-column: 2; height: 4px; background: #1a1d27; border-radius: 2px; overflow: hidden; }
+.rd .bar i { display: block; height: 100%; background: var(--c); width: 0; transition: width .5s; }
+.jobs { display: grid; gap: 4px; }
+.job { background: var(--h-panel-2); border-left: 3px solid var(--h-green); border-radius: 0 4px 4px 0; padding: 6px 9px; }
+.job.no { border-left-color: var(--h-red); }
+.job b { font: 700 14px/1.2 var(--display); letter-spacing: .08em; text-transform: uppercase; }
+.job p { margin: 2px 0 0; font: 400 13px/1.3 var(--body); color: var(--h-ink); }
+.job .need { font: 600 11px/1.3 var(--label); letter-spacing: .1em; text-transform: uppercase; color: var(--h-green); }
+.job.no .need { color: var(--h-red); }
+.job.no p, .job.no b { color: var(--h-greytext); }
+.story { border: 1px solid var(--h-line); border-radius: 4px; padding: 7px 9px; font: 400 13px/1.35 var(--body); color: var(--h-greytext); }
+.story b { color: var(--h-amber); font: 700 13px/1 var(--label); letter-spacing: .12em; text-transform: uppercase; }
+@media (max-width: 900px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .pin em { display: none; } .stage { aspect-ratio: 4 / 3; } }
+
+/* ------------------------------------------------------------ tables */
+.tw { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--page-2); }
+table { border-collapse: collapse; width: 100%; min-width: 620px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--rule); }
+tr:last-child td { border-bottom: 0; }
+th { font: 600 12px/1.2 var(--label); letter-spacing: .14em; text-transform: uppercase; color: var(--dim); }
+td:first-child { font: 600 15px/1.3 var(--label); letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-right: 7px; }
+ol.plain, ul.plain { margin: 0; padding-left: 20px; display: grid; gap: 7px; max-width: 72ch; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 22px; }
+.two > * { min-width: 0; }
+</style>
+
+<div class="wrap">
+  <header class="page">
+    <span class="eyebrow">Design review · space jobs, next step</span>
+    <h1>The Graveyard</h1>
+    <p>A field of dead ships that floats between the planets. You fly to it and scan each hulk. The scan tells you what is there. Your jobs come from what the scan found and from what your ship can do.</p>
+    <p>Try it below. Pick a hulk, press Scan, then change your ship and see which jobs open or close.</p>
+    <div class="chips">
+      <span class="chip yes">Builds on the space jobs of 2026-11-25</span>
+      <span class="chip">All numbers are placeholders</span>
+      <span class="chip open">Open: build it?</span>
+    </div>
+  </header>
+
+  <div class="bench">
+    <div class="left">
+      <div class="stage" id="stage">
+        <div class="pins" id="pins"></div>
+        <div class="hud">
+          <div><b>Derelict field G</b>5 hulks · 212 map units out</div>
+          <div class="prog"><b id="pct">Scan 0%</b><div class="meter"><i id="meter"></i></div></div>
+        </div>
+        <div class="legend">
+          <span id="lg0" style="--c: var(--h-cyan)"><i></i>Surface sweep</span>
+          <span id="lg1" style="--c: var(--h-amber)"><i></i>Deep sweep</span>
+          <span id="lg2" style="--c: var(--h-pink)"><i></i>Focus beam</span>
+        </div>
+      </div>
+      <div class="row" id="hulks"><span class="cap">The hulks, least damage to most</span></div>
+      <div class="row" id="ships"><span class="cap">Your ship</span></div>
+    </div>
+    <div class="read">
+      <div>
+        <h3 id="hName">Hulk G-1</h3>
+        <div class="sub" id="hSub"></div>
+      </div>
+      <button class="go" id="scan">Scan this hulk</button>
+      <div id="rows"></div>
+      <div>
+        <div class="cap" style="color: var(--h-greytext); margin-bottom: 5px" id="jobCap">Jobs this scan opens</div>
+        <div class="jobs" id="jobs"></div>
+      </div>
+      <div class="story" id="story"></div>
+    </div>
+  </div>
+
+  <section>
+    <h2>How the scan works</h2>
+    <p>You hold within 120 map units and press Scan. Three beams work one after the other. Each beam fills a part of the readout. A finding gets a pin on the hull when its beam passes over it.</p>
+    <div class="tw"><table>
+      <tr><th>Beam</th><th>How it moves</th><th>What it reads</th></tr>
+      <tr><td><span class="sw" style="--c: var(--h-cyan)"></span>Surface sweep</td><td>A flat fan that slides along the hull, bow to stern and back.</td><td>Structure, radiation, signals</td></tr>
+      <tr><td><span class="sw" style="--c: var(--h-amber)"></span>Deep sweep</td><td>An upright fan that slides the other way, through the hull.</td><td>Energy, weapons, air, cargo</td></tr>
+      <tr><td><span class="sw" style="--c: var(--h-pink)"></span>Focus beam</td><td>A thin beam that jumps to each thing the sweeps found.</td><td>Life signs, data, the unknown</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>What a scan reads</h2>
+    <p>Ten readings. Each one is a fact about the hulk, and each one can open a job.</p>
+    <div class="tw"><table>
+      <tr><th>Reading</th><th>What it tells you</th><th>What it can open</th></tr>
+      <tr><td><span class="sw" style="--c: var(--h-peach)"></span>Structure</td><td>Hull left, breaches, whether she is in one piece.</td><td>Tow her, or cut her for plates.</td></tr>
+      <tr><td><span class="sw" style="--c: var(--h-lav)"></span>Radiation</td><td>How much, where it leaks, how long you can stay near.</td><td>Seal the leak. Until then, time alongside is short.</td></tr>
+      <tr><td><span class="sw" style="--c: var(--h-sky)"></span>Signals</td><td>Beacons, a repeating pattern, a transponder and its owner.</td><td>Who she was. A trail to another site.</td></tr>
+      <tr><td><span class="sw" style="--c: var(--h-amber)"></span>Energy</td><td>Reactor cold, idle or about to fail. Power cells.</td><td>Restore power, take the cells, or stop a blast.</td></tr>
+      <tr><td><span class="sw" style="--c: var(--h-red)"></span>Weapons</td><td>None, dead, or still live and automatic.</td><td>Disable them. If not, she fires when you come close.</td></tr>
+      <tr><td><span class="sw" style="--c: var(--h-cyan)"></span>Air</td><td>Which decks still hold air.</td><td>An away team can walk there without suits.</td></tr>
+      <tr><td><span class="sw" style="--c: var(--h-rust)"></span>Cargo</td><td>Containers, ore, fuel, things you can sell.</td><td>Salvage runs.</td></tr>
+      <tr><td><span class="sw" style="--c: var(--h-green)"></span>Life signs</td><td>None, people asleep, people alive, or a thing we do not know.</td><td>Rescue, or study with care.</td></tr>
+      <tr><td><span class="sw" style="--c: var(--h-ink)"></span>Data</td><td>Computer core whole, damaged or locked. A black box.</td><td>Logs. One piece of what happened here.</td></tr>
+      <tr><td><span class="sw" style="--c: var(--h-pink)"></span>Unknown</td><td>A reading the sensors cannot name.</td><td>A study job for a science crew.</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Five levels of damage</h2>
+    <p>The bands are the same as the bands of your own hull (75, 50, 25), so you learn them once.</p>
+    <div class="tw"><table>
+      <tr><th>Level</th><th>Hull left</th><th>How it looks</th><th>What you can do</th></tr>
+      <tr><td>Scarred</td><td>75–100%</td><td>Burn marks. All parts in place. A light or two still on.</td><td>Board, restore power, tow whole.</td></tr>
+      <tr><td>Holed</td><td>50–75%</td><td>Open breaches. Bent plates. Some parts gone.</td><td>Board with care, tow slowly.</td></tr>
+      <tr><td>Gutted</td><td>25–50%</td><td>Large parts missing. Pieces drift next to her. Sparks.</td><td>Board at risk. Too weak to tow.</td></tr>
+      <tr><td>Broken</td><td>5–25%</td><td>Snapped in two. The halves turn apart.</td><td>Board one half. Cut for plates.</td></tr>
+      <tr><td>Wreckage</td><td>below 5%</td><td>A cloud of pieces. No hull left.</td><td>Sweep the cloud for pods and a black box.</td></tr>
+    </table></div>
+  </section>
+
+  <section>
+    <h2>Jobs come from readings and from your ship</h2>
+    <p>A reading opens a job. Your ship must be able to do it. If it cannot, the job stays on the list in red with the reason, so you know what a different ship or load would open.</p>
+    <div class="tw"><table>
+      <tr><th>The scan finds</th><th>Job</th><th>Your ship needs</th><th>If you cannot</th></tr>
+      <tr><td>People asleep</td><td>Wake them or carry the pods to a station.</td><td>Medical 2, room in the hold</td><td>Mark the hulk. A later ship can come.</td></tr>
+      <tr><td>People alive</td><td>Rescue before the air ends.</td><td>Room in the hold</td><td>They are lost when the timer ends.</td></tr>
+      <tr><td>Unknown life</td><td>Study it behind a seal.</td><td>Science 2, Medical 1</td><td>Leave it. A boarding there is at high risk.</td></tr>
+      <tr><td>Reactor near failure</td><td>Make it safe within 5 minutes.</td><td>Engineering 2</td><td>Stand clear. The hulk and its finds are lost.</td></tr>
+      <tr><td>Power cells</td><td>Pull the cells.</td><td>Engineering 1</td><td>They stay.</td></tr>
+      <tr><td>Live weapons</td><td>Disable the guns from range.</td><td>Defense 2</td><td>She fires when you come alongside.</td></tr>
+      <tr><td>Radiation leak</td><td>Seal it.</td><td>Engineering 1</td><td>Time alongside is cut to one third.</td></tr>
+      <tr><td>Cargo</td><td>Carry it off.</td><td>Room in the hold</td><td>Make more trips.</td></tr>
+      <tr><td>Data core</td><td>Read the logs. Break the lock if there is one.</td><td>Science 1 (locked: 3)</td><td>Carry the core to a station for less reward.</td></tr>
+      <tr><td>Sound hull</td><td>Tow her to a station or your colony.</td><td>Tractor 2</td><td>Cut plates in place.</td></tr>
+    </table></div>
+  </section>
+
+  <div class="two">
+    <section>
+      <h2>What I recommend</h2>
+      <ol class="plain">
+        <li><b>One site, several hulks.</b> A graveyard is one contact on the system plot with 3 to 6 hulks inside. About one system in three has one.</li>
+        <li><b>The hulks tell one story.</b> Four of five carry a log piece. Three pieces show what happened and point to a new site.</li>
+        <li><b>A scan is safe. A job is not.</b> You can always look. The risk starts when you come alongside.</li>
+        <li><b>Scan progress is kept.</b> If you leave range, the scan stops and continues when you return.</li>
+        <li><b>Readings are true in the first build.</b> Later, damaged sensors or strong radiation can make a reading unsure.</li>
+        <li><b>Better sensors scan faster.</b> The Explorer scans in 70% of the time. Sensors that are down hide the focus-beam readings.</li>
+        <li><b>One damaged model per level.</b> Each of the four derelict models gets the five damage levels, made the same way as the damaged habitats.</li>
+        <li><b>A sound and a light for each find.</b> A short ping and a pin on the hull, so a scan feels like a search.</li>
+      </ol>
+    </section>
+    <section>
+      <h2>What it reuses, what is new</h2>
+      <ul class="plain">
+        <li><b>Reuses:</b> site scan and range, coming alongside, away teams, towing, salvage and the hold, hull and crew loss, the ship divisions and the fit-out levers.</li>
+        <li><b>New in the simulation:</b> the graveyard site, hulks with a damage level and ten readings, the three scan passes, jobs made from readings.</li>
+        <li><b>New on screen:</b> the beams, the pins, this readout, the hulk list.</li>
+        <li><b>New models:</b> five damage levels for the four derelicts, loose pieces, sparks.</li>
+        <li><b>New data:</b> one file for the graveyard rules, one mission file for its jobs.</li>
+      </ul>
+    </section>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+// ---------------------------------------------------------------- data
+// Reading order = reveal order. beam 0 surface, 1 deep, 2 focus.
+const CATS = [
+  { id: 'structure', name: 'Structure', c: '--h-peach', beam: 0 }, { id: 'radiation', name: 'Radiation', c: '--h-lav', beam: 0 },
+  { id: 'signals', name: 'Signals', c: '--h-sky', beam: 0 }, { id: 'energy', name: 'Energy', c: '--h-amber', beam: 1 },
+  { id: 'weapons', name: 'Weapons', c: '--h-red', beam: 1 }, { id: 'air', name: 'Air', c: '--h-cyan', beam: 1 },
+  { id: 'cargo', name: 'Cargo', c: '--h-rust', beam: 1 }, { id: 'life', name: 'Life signs', c: '--h-green', beam: 2 },
+  { id: 'data', name: 'Data', c: '--h-ink', beam: 2 }, { id: 'unknown', name: 'Unknown', c: '--h-pink', beam: 2 },
+];
+// r: one entry per category: [text, bar 0..1, pin label or '', pin place as fractions of the hull's half size]
+const HULKS = [
+  { id: 'G-1', type: 'freighter', level: 1, band: 'Scarred', hull: 82, who: 'Earth freighter, dark. Transponder: Callisto Dawn.', piece: true,
+    r: [['Hull 82%. 2 small breaches.', .82, 'Breach', [.6, .3, -.3]], ['Low. Safe alongside.', .1, ''], ['Weak beacon, 11 years old.', .3, 'Beacon', [0, .9, -.8]],
+        ['Reactor idle. Can restart.', .35, 'Reactor', [0, 0, .85]], ['None.', 0, ''], ['Crew deck holds air.', .5, ''],
+        ['14 containers, sealed.', .9, 'Cargo', [-.8, 0, .1]], ['4 faint. Cold sleep.', .4, 'Sleepers', [0, .4, -.9]], ['Core whole. Logs.', .9, ''], ['Nothing.', 0, '']],
+    jobs: [['Sleepers', 'Four people in cold sleep. Wake them, or carry the pods to a station.', { med: 2, hold: 4 }],
+           ['Bring Her Home', 'She is sound. Tow her to a station or your colony.', { tractor: 2 }],
+           ['Fourteen Containers', 'Take the cargo. Each trip fills the hold.', { hold: 6 }]] },
+  { id: 'G-2', type: 'trader', level: 2, band: 'Holed', hull: 61, who: 'A trader’s ship. No transponder.', piece: false,
+    r: [['Hull 61%. Port side open.', .61, 'Open flank', [-1, 0, .1]], ['Low.', .12, ''], ['Silent.', 0, ''],
+        ['Reactor cold. 2 cells charged.', .2, 'Power cells', [.3, -.4, .6]], ['1 turret. Dead.', .1, ''], ['No air left.', 0, ''],
+        ['6 containers. 2 open.', .4, 'Cargo', [0, .5, .2]], ['None. 3 dead.', 0, ''], ['Core damaged. Part of a ledger.', .4, 'Core', [0, .7, -.6]], ['Nothing.', 0, '']],
+    jobs: [['The Ledger', 'Read what is left of the core. It names her last buyer.', { sci: 1 }],
+           ['Cells', 'Pull the two charged power cells.', { eng: 1, hold: 2 }]] },
+  { id: 'G-3', type: 'unknown', level: 3, band: 'Gutted', hull: 38, who: 'Unknown design. A warship.', piece: true,
+    r: [['Hull 38%. Centre keel gone.', .38, 'Keel gone', [0, -.2, 0]], ['High. Leak aft.', .85, 'Leak', [.5, 0, .8]], ['A pattern that repeats.', .6, ''],
+        ['Reactor fails in about 5 min.', .95, 'Reactor', [0, .2, .6]], ['Automatic guns. LIVE.', 1, 'Guns', [.9, .3, -.6]], ['One sealed section.', .2, ''],
+        ['Munitions.', .3, ''], ['1 reading. Not a known kind.', .7, 'Life?', [-.4, 0, -.3]], ['Core locked.', .8, ''], ['Yes. Source forward.', .9, 'Unknown', [0, 0, -.9]]],
+    jobs: [['Quiet the Guns', 'Disable the automatic guns from range. If not, she fires when you come alongside: hull −10 to −20.', { def: 2 }],
+           ['Cold the Core', 'Five minutes until the reactor fails. Make it safe, or stand clear.', { eng: 2 }],
+           ['What Is It?', 'Something lives in the sealed section. Study it behind a seal.', { sci: 2, med: 1 }],
+           ['Break the Lock', 'Open her core. It holds where she came from.', { sci: 3 }]] },
+  { id: 'G-4', type: 'native', level: 4, band: 'Broken', hull: 17, who: 'A native ship of this system. Snapped in two.', piece: true,
+    r: [['Hull 17%. Two halves.', .17, 'Break', [0, 0, .05]], ['Medium. A drive coil leaks.', .5, 'Coil', [.8, .5, .3]], ['Silent.', 0, ''],
+        ['Reactor cold.', 0, ''], ['None.', 0, ''], ['No air left.', 0, ''],
+        ['Spilled. A few crates near.', .15, ''], ['None. 5 dead.', 0, ''], ['A flight recorder.', .5, 'Recorder', [0, .3, -.7]], ['Nothing.', 0, '']],
+    jobs: [['Seal the Coil', 'Stop the leak. Then you can stay alongside as long as you want.', { eng: 1 }],
+           ['The Recorder', 'Carry her flight recorder home to her people.', { hold: 1 }]] },
+  { id: 'G-5', type: 'survey', level: 5, band: 'Wreckage', hull: 4, who: 'A survey ship. Only pieces.', piece: true,
+    r: [['No hull. A cloud 300 m wide.', .04, ''], ['Low.', .1, ''], ['Lifepod beacon. Strong.', .9, 'Lifepod', [.6, .5, -.4]],
+        ['None.', 0, ''], ['None.', 0, ''], ['Lifepod only.', .1, ''],
+        ['Hull plates.', .3, 'Plates', [-.6, -.3, .4]], ['2 alive in the pod. Air: 6 min.', .8, ''], ['Black box.', .6, 'Black box', [0, -.5, .7]], ['Nothing.', 0, '']],
+    jobs: [['Two in a Pod', 'Two people, six minutes of air. Bring the pod aboard.', { hold: 2 }],
+           ['Plates', 'Cut the large pieces for hull alloy.', { eng: 1, hold: 2 }]] },
+];
+const CAPS = { sensors: 'Sensors', eng: 'Engineering', sci: 'Science', def: 'Defense', tractor: 'Tractor', med: 'Medical', hold: 'Hold room' };
+const SHIPS = [
+  { id: 'Tereshkova', focus: 'Explorer', c: { sensors: 3, eng: 1, sci: 2, def: 1, tractor: 1, med: 1, hold: 12 } },
+  { id: 'Armstrong', focus: 'Builder', c: { sensors: 1, eng: 3, sci: 0, def: 0, tractor: 3, med: 0, hold: 6 } },
+  { id: 'Bastion', focus: 'Combatant', c: { sensors: 2, eng: 2, sci: 1, def: 3, tractor: 2, med: 1, hold: 14 } },
+  { id: 'Meridian', focus: 'Scientist', c: { sensors: 2, eng: 1, sci: 3, def: 1, tractor: 1, med: 3, hold: 20 } },
+  { id: 'Horizon', focus: 'Colony ship', c: { sensors: 2, eng: 2, sci: 2, def: 1, tractor: 2, med: 2, hold: 30 } },
+];
+const SCAN_SECONDS = 15;   // demo speed; the game: 30–45 s by size
+
+// ---------------------------------------------------------------- state + readout
+const st = { hulk: 0, ship: 0, scanning: false, prog: HULKS.map(() => 0) };
+const shown = i => Math.floor(st.prog[i] / 9.6);          // categories revealed so far
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+HULKS.forEach((h, i) => {
+  const b = document.createElement('button'); b.className = 'pick'; b.id = 'hk' + i;
+  b.onclick = () => { st.hulk = i; st.scanning = false; paint(); };
+  $('hulks').append(b);
+});
+SHIPS.forEach((s, i) => {
+  const b = document.createElement('button'); b.className = 'pick'; b.id = 'sp' + i;
+  b.innerHTML = `<b>${s.id}</b>${s.focus}`;
+  b.onclick = () => { st.ship = i; paint(); };
+  $('ships').append(b);
+});
+$('rows').innerHTML = CATS.map((c, k) => `<div class="rd off" id="rd${k}" style="--c: var(${c.c})"><span class="k">${c.name}</span><span class="v"></span><span class="bar"><i></i></span></div>`).join('');
+$('scan').onclick = () => { if (st.prog[st.hulk] < 100) { st.scanning = true; if (calm) st.prog[st.hulk] = 100; paint(); } };
+
+function paint() {
+  const h = HULKS[st.hulk], n = shown(st.hulk), ship = SHIPS[st.ship], done = st.prog[st.hulk] >= 100;
+  HULKS.forEach((x, i) => {
+    const b = $('hk' + i); b.setAttribute('aria-pressed', i === st.hulk);
+    b.innerHTML = `<b>${x.id} · ${x.band}</b>${st.prog[i] >= 100 ? '<span class="done">Scanned</span>' : 'Hull ' + (st.prog[i] > 9 ? x.hull + '%' : '?')}`;
+  });
+  SHIPS.forEach((x, i) => $('sp' + i).setAttribute('aria-pressed', i === st.ship));
+  $('hName').textContent = 'Hulk ' + h.id;
+  $('hSub').textContent = n >= 3 ? h.who : 'Not scanned yet. A grey contact.';
+  const btn = $('scan'); btn.disabled = done || st.scanning;
+  btn.textContent = done ? 'Scan complete' : st.scanning ? 'Scanning…' : st.prog[st.hulk] > 0 ? 'Continue the scan' : 'Scan this hulk';
+  CATS.forEach((c, k) => {
+    const el = $('rd' + k), on = k < n, r = h.r[k];
+    el.classList.toggle('off', !on);
+    el.children[1].textContent = on ? r[0] : (st.scanning && k === n ? 'reading…' : 'no reading');
+    el.children[2].firstChild.style.width = (on ? r[1] * 100 : 0) + '%';
+  });
+  $('pct').textContent = 'Scan ' + Math.round(st.prog[st.hulk]) + '%';
+  $('meter').style.width = st.prog[st.hulk] + '%';
+  $('jobCap').textContent = done ? `Jobs for the ${ship.id}` : 'Jobs this scan opens';
+  $('jobs').innerHTML = !done ? '<div class="story">Finish the scan to see the jobs.</div>' : h.jobs.map(([t, text, need]) => {
+    const miss = Object.keys(need).filter(k => ship.c[k] < need[k]);
+    const line = miss.length ? 'Cannot: needs ' + miss.map(k => `${CAPS[k]} ${need[k]} (you have ${ship.c[k]})`).join(', ')
+                             : 'Open · ' + Object.keys(need).map(k => `${CAPS[k]} ${need[k]}`).join(', ');
+    return `<div class="job${miss.length ? ' no' : ''}"><b>${t}</b><p>${text}</p><span class="need">${line}</span></div>`;
+  }).join('');
+  const pieces = HULKS.filter((x, i) => x.piece && st.prog[i] >= 100).length;
+  $('story').innerHTML = pieces >= 3
+    ? '<b>What happened here</b><br>The warship came in damaged, with no crew alive. The others answered her signal. Her automatic guns did the rest. Her core holds the course she came on: a new site is on the plot.'
+    : `<b>Log pieces ${pieces} / 3</b><br>Scan more hulks to learn what happened here.`;
+}
+
+// ---------------------------------------------------------------- 3D site view
+const stage = $('stage');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { renderer = null; }
+if (!renderer) {
+  stage.insertAdjacentHTML('afterbegin', '<div class="nogl">The 3D view needs WebGL. The readout still works.</div>');
+  st.prog[0] = 100; paint();
+  return;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+stage.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(38, 1.6, 0.5, 4000);
+scene.add(new THREE.HemisphereLight(0x5a78b0, 0x05060c, 0.55));
+const sun = new THREE.DirectionalLight(0xfff0dc, 1.5); sun.position.set(60, 80, 40); scene.add(sun);
+
+const rng = seed => () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+{ // stars
+  const r = rng(7), p = [];
+  for (let i = 0; i < 1400; i++) { const a = r() * 6.283, b = Math.acos(2 * r() - 1), d = 1500; p.push(d * Math.sin(b) * Math.cos(a), d * Math.cos(b), d * Math.sin(b) * Math.sin(a)); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0xb8c6e8, size: 1.6, sizeAttenuation: false })));
+}
+const mat = (c, m = .35) => new THREE.MeshStandardMaterial({ color: c, roughness: .75, metalness: m, flatShading: true });
+const MATS = {
+  freighter: [mat(0x9aa0aa), mat(0xb5683a)], trader: [mat(0x6e4c3a), mat(0x4a4f58)], unknown: [mat(0x3d4e47), mat(0x26302c, .6)],
+  native: [mat(0x7d6642), mat(0x3b3327, .6)], survey: [mat(0xa6abb4), mat(0x8a6a2c, .7)],
+};
+const BURNT = mat(0x0b0b0d, .1), EMBER = new THREE.MeshBasicMaterial({ color: 0xff7a2a });
+
+// Each builder returns loose parts in the hulk's own frame (bow toward -Z) and its half size [W, H, L].
+function parts(type) {
+  const [A, B] = MATS[type], P = [];
+  const add = (geo, x, y, z, m = A) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); P.push(o); return o; };
+  const box = (w, h, d, x, y, z, m) => add(new THREE.BoxGeometry(w, h, d), x, y, z, m);
+  const cyl = (r, len, x, y, z, m, r2 = r) => { const o = add(new THREE.CylinderGeometry(r2, r, len, 14), x, y, z, m); o.rotation.x = Math.PI / 2; return o; };
+  const ball = (sx, sy, sz, x, y, z, m) => { const o = add(new THREE.SphereGeometry(1, 16, 10), x, y, z, m); o.scale.set(sx, sy, sz); return o; };
+  let size;
+  if (type === 'freighter') {
+    box(2, 2, 40, 0, 0, 0, B); cyl(4, 8, 0, 0, -22); cyl(5, 6, 0, 0, 20); cyl(4, 5, 0, 0, 25, B, 1.5);
+    for (let i = 0; i < 5; i++) for (const s of [-1, 1]) box(4.2, 4.2, 5.2, s * 3.4, 0, -13 + i * 6, (i + (s > 0)) % 2 ? A : B);
+    box(.3, 8, 8, 6.5, 0, 12); box(.3, 8, 8, -6.5, 0, 12);
+    size = [8, 5, 27];
+  } else if (type === 'trader') {
+    box(12, 7, 14, 0, 0, -6); box(12, 7, 12, 0, 0, 7); box(7, 3, 6, 0, 5, -8, B);
+    box(5.5, .4, 10, 5.2, 5, 5, B).rotation.z = .9; box(5.5, .4, 10, -5.2, 5, 5, B).rotation.z = -.9;
+    for (const s of [-1, 1]) { cyl(2.2, 9, s * 9.5, 0, 9, B); box(4, 1, 3, s * 6.5, 0, 9); }
+    box(3, 3, 3, -2, 2, 3, B); box(3, 3, 3, 2, 2, 7, B);
+    size = [11, 6, 14];
+  } else if (type === 'unknown') {
+    ball(4.5, 3.2, 22, 0, 1.5, 0); ball(4, 2.6, 19, -6, 0, 2); ball(4, 2.6, 19, 6, 0, 2);
+    box(14, .5, 5, 9, 2, -15, B).rotation.y = -.5; box(14, .5, 5, -9, 2, -15, B).rotation.y = .5;
+    for (const x of [-5, 0, 5]) box(.5, 8, 6, x, 5, 17, B);
+    for (const x of [-7, -2.5, 2.5, 7]) cyl(1.6, 4, x, 0, 22, B, .8);
+    size = [13, 7, 24];
+  } else if (type === 'native') {
+    cyl(3, 9, 0, 0, -5); cyl(3, 9, 0, 0, 4.5); ball(3, 3, 5, 0, 0, -10, B);
+    for (let k = 0; k < 3; k++) { const a = Math.PI / 2 + k * 2.094, x = Math.cos(a) * 6.5, y = Math.sin(a) * 6.5;
+      cyl(1.4, 10, x, y, 3, B); box(6, .6, 1, x / 2, y / 2, 3).rotation.z = a; }
+    cyl(2.4, 3, 0, 0, 10.5, B, 1);
+    size = [8, 8, 13];
+  } else {
+    box(1.6, 1.6, 34, 0, 0, 0, B); const ring = add(new THREE.TorusGeometry(9, 1.4, 8, 24), 0, 0, -6); ring.userData.keep = false;
+    for (let k = 0; k < 4; k++) box(9, .5, .8, Math.cos(k * 1.571) * 4.5, Math.sin(k * 1.571) * 4.5, -6).rotation.z = k * 1.571;
+    cyl(4, 3, 0, 0, -18, A, .6); for (let k = 0; k < 4; k++) ball(2.2, 2.2, 2.2, Math.cos(k * 1.571 + .8) * 3, Math.sin(k * 1.571 + .8) * 3, 8, B);
+    cyl(3, 5, 0, 0, 15);
+    size = [26, 22, 28];   // the cloud, not the ship
+  }
+  return { P, size };
+}
+
+function buildHulk(def, seed) {
+  const r = rng(seed), g = new THREE.Group(), { P, size } = parts(def.type), lv = def.level, loose = [];
+  const drift = (o, far) => { o.position.add(new THREE.Vector3(r() - .5, r() - .5, r() - .5).multiplyScalar(far)); o.rotation.set(r() * 6, r() * 6, r() * 6);
+    o.userData.spin = new THREE.Vector3(r() - .5, r() - .5, r() - .5).multiplyScalar(.5); loose.push(o); };
+  const fore = new THREE.Group(); g.add(fore);
+  P.forEach((o, i) => {
+    const core = i < 3;
+    if (lv === 5) { if (r() < .25 && !core) return; g.add(o); drift(o, 46); if (r() < .5) o.material = BURNT; return; }
+    if (!core && r() < [0, 0, .12, .28, .3][lv]) return;                       // torn away
+    if (r() < lv * .13) o.material = BURNT;                                    // burnt
+    if (lv >= 2 && !core && r() < .25) { o.rotation.x += (r() - .5) * .5; o.rotation.y += (r() - .5) * .5; }   // bent
+    if (lv >= 3 && !core && r() < .22) { g.add(o); drift(o, 16); return; }     // drifting next to her
+    (lv >= 4 && o.position.z < 0 ? fore : g).add(o);
+  });
+  if (lv >= 4 && lv < 5) { fore.position.set(4, 3, -7); fore.rotation.set(.25, .3, .5); }
+  for (let i = 0; i < lv * 5; i++) {   // shards and embers
+    const s = new THREE.Mesh(new THREE.BoxGeometry(.3 + r() * 1.6, .2 + r(), .3 + r() * 2), r() < .5 ? BURNT : MATS[def.type][0]);
+    s.position.set((r() - .5) * size[0] * 2.4, (r() - .5) * size[1] * 2.4, (r() - .5) * size[2] * 2.2); g.add(s); drift(s, 2);
+  }
+  const embers = [];
+  for (let i = 0; i < (lv === 5 ? 0 : lv * 2); i++) { const e = new THREE.Mesh(new THREE.SphereGeometry(.35, 6, 5), EMBER.clone()); e.material.transparent = true;
+    e.position.set((r() - .5) * size[0], (r() - .5) * size[1], (r() - .5) * size[2] * 1.6); g.add(e); embers.push(e); }
+  // the slice frame the surface sweep draws round the hull
+  const fr = new THREE.BufferGeometry(); const [W, H] = size;
+  fr.setAttribute('position', new THREE.Float32BufferAttribute([-W, -H, 0, W, -H, 0, W, H, 0, -W, H, 0], 3));
+  const frame = new THREE.LineLoop(fr, new THREE.LineBasicMaterial({ color: 0x5ff2e6, transparent: true, blending: THREE.AdditiveBlending }));
+  frame.visible = false; g.add(frame);
+  g.userData = { size, loose, embers, frame, tumble: new THREE.Vector3(r() - .5, r() - .5, r() - .5).multiplyScalar(lv === 5 ? .02 : .09) };
+  g.rotation.set(r() * .8, r() * 6, r() * .8);
+  return g;
+}
+const SPOTS = [[-60, 8, 30], [70, -14, -40], [0, 0, -130], [-120, 30, -170], [130, 26, -200]];
+const hulks = HULKS.map((h, i) => { const g = buildHulk(h, 11 + i * 97); g.position.set(...SPOTS[i]); scene.add(g); return g; });
+
+// our ship: small, bow toward the hulk
+const own = new THREE.Group();
+{ const w = mat(0xd9dde4, .2), o = mat(0xd0702c, .2);
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 9, 12), w); body.rotation.x = Math.PI / 2; own.add(body);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(3.2, .55, 8, 20), w); ring.position.z = -1; own.add(ring);
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 2.4, 12), o); drum.rotation.x = Math.PI / 2; drum.position.z = 4.5; own.add(drum);
+  const dish = new THREE.Mesh(new THREE.CylinderGeometry(.2, 1.4, 1, 12), o); dish.rotation.x = -Math.PI / 2; dish.position.z = -5; own.add(dish);
+  own.scale.setScalar(1.2); scene.add(own); }
+
+// beams: a fan is one triangle (emitter, a, b) + its outline
+const BEAMS = [0x5ff2e6, 0xf5c04a, 0xe88ad8].map(c => {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3));
+  const fan = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: .16, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, depthWrite: false }));
+  const edge = new THREE.LineLoop(g, new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: .9, blending: THREE.AdditiveBlending }));
+  fan.frustumCulled = edge.frustumCulled = false; scene.add(fan, edge);
+  return { g, fan, edge };
+});
+const setFan = (b, e, a, c) => { const p = b.g.attributes.position; p.setXYZ(0, e.x, e.y, e.z); p.setXYZ(1, a.x, a.y, a.z); p.setXYZ(2, c.x, c.y, c.z); p.needsUpdate = true; };
+
+// pins
+const pinEls = HULKS.map((h, i) => h.r.map((r, k) => {
+  if (!r[2]) return null;
+  const el = document.createElement('div'); el.className = 'pin'; el.hidden = true; el.style.setProperty('--c', `var(${CATS[k].c})`);
+  el.innerHTML = `<i></i><em>${r[2]}</em>`; $('pins').append(el); return el;
+}));
+
+const look = new THREE.Vector3(...SPOTS[0]), ownAt = new THREE.Vector3(-98, -2, 22);
+const v = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), em = new THREE.Vector3();
+let W = 0, H = 0, last = performance.now(), T = 0, lastN = -1;
+function fit() { const r = stage.getBoundingClientRect(); if (!r.width) return; W = r.width; H = r.height; renderer.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix(); }
+new ResizeObserver(fit).observe(stage); fit();
+
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.5, (now - last) / 1000); last = now; if (!calm) T += dt;
+  const i = st.hulk, g = hulks[i], [hw, hh, hl] = g.userData.size, ship = SHIPS[st.ship];
+  if (st.scanning) {
+    st.prog[i] = Math.min(100, st.prog[i] + dt * 100 / (SCAN_SECONDS * [1.3, 1.3, 1, .7][ship.c.sensors]));
+    if (st.prog[i] >= 100) st.scanning = false;
+  }
+  const n = shown(i), key = i * 1000 + n * 10 + st.scanning + st.ship * 100000 + Math.round(st.prog[i]) * 1e7;
+  if (key !== lastN) { lastN = key; paint(); }
+
+  hulks.forEach(h => { const u = h.userData; if (!calm) { h.rotation.x += u.tumble.x * dt; h.rotation.y += u.tumble.y * dt; h.rotation.z += u.tumble.z * dt;
+    u.loose.forEach(o => { o.rotation.x += o.userData.spin.x * dt; o.rotation.y += o.userData.spin.y * dt; }); }
+    u.embers.forEach((e, k) => e.material.opacity = .35 + .65 * Math.abs(Math.sin(T * (2 + k) + k))); u.frame.visible = false; });
+
+  // camera and our ship ease to the picked hulk
+  const k = 1 - Math.exp(-dt * 2.2);
+  look.lerp(g.position, calm ? 1 : k);
+  const yaw = Math.sin(T * .12) * .35, dist = 46 + hl * 2.1;
+  cam.position.set(look.x - Math.sin(.5 + yaw) * dist, look.y + dist * .28, look.z + Math.cos(.5 + yaw) * dist); cam.lookAt(look);
+  // our ship: lower left of the frame at any hulk size
+  v.set(g.position.x - .39 * dist, g.position.y - .16 * dist, g.position.z - .04 * dist); ownAt.lerp(v, calm ? 1 : k * .6);
+  own.position.copy(ownAt); own.lookAt(g.position); own.rotateY(Math.PI);     // the model's bow is -Z
+  own.updateMatrixWorld(); em.set(0, 0, -5.6).applyMatrix4(own.matrixWorld);
+
+  // beams
+  const p = st.prog[i], on = st.scanning;
+  const act = [on && p < 45, on && p > 22 && p < 78, on && p > 62];
+  g.updateMatrixWorld();
+  const s0 = Math.sin(T * 1.7) * hl, s1 = Math.sin(T * 2.3 + 1) * hw;
+  if (act[0]) { setFan(BEAMS[0], em, g.localToWorld(a.set(-hw, 0, s0)), g.localToWorld(b.set(hw, 0, s0))); g.userData.frame.visible = true; g.userData.frame.position.z = s0; }
+  if (act[1]) setFan(BEAMS[1], em, g.localToWorld(a.set(s1, -hh, -hl * .2)), g.localToWorld(b.set(s1, hh, hl * .2)));
+  if (act[2]) { // darts between the pins found so far
+    const found = HULKS[i].r.map((r, c) => c < Math.max(n, 3) && r[3]).filter(Boolean), f = found.length ? found[Math.floor(T * 1.4) % found.length] : [0, 0, 0];
+    const j = Math.sin(T * 31) * .6; g.localToWorld(a.set(f[0] * hw - .8 + j, f[1] * hh, f[2] * hl)); g.localToWorld(b.set(f[0] * hw + .8 + j, f[1] * hh, f[2] * hl));
+    setFan(BEAMS[2], em, a, b);
+  }
+  BEAMS.forEach((B, c) => { B.fan.visible = B.edge.visible = act[c]; $('lg' + c).classList.toggle('on', act[c]); });
+
+  renderer.render(scene, cam);
+
+  // pins of the picked hulk
+  pinEls.forEach((row, hi) => row.forEach((el, c) => {
+    if (!el) return;
+    const r = HULKS[hi].r[c], vis = hi === i && c < n;
+    if (vis) { g.localToWorld(v.set(r[3][0] * hw, r[3][1] * hh, r[3][2] * hl)).project(cam);
+      el.style.transform = `translate(${((v.x * .5 + .5) * W - 6).toFixed(1)}px, ${((-v.y * .5 + .5) * H - 6).toFixed(1)}px)`; }
+    el.hidden = !vis || v.z > 1;
+  }));
+}
+st.scanning = true; st.prog[0] = calm ? 100 : 30;   // open mid-scan so the first frame shows the beams
+paint(); requestAnimationFrame(frame);
+})();
+</script>
