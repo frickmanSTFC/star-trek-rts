@@ -179,3 +179,12 @@ public sealed record ShipRepairCommand(int Player, int ShipId, string Action) : 
 /// at a body or station that takes them), "jettison" (throw it away), "hire" (crew at a station; Item = division id).</summary>
 public sealed record ShipHoldCommand(int Player, int ShipId, string Action, string Item, int Count) : Command(Player);
 
+// ---- the Graveyard (Space/Graveyard.cs; docs/graveyard-contract.md; refused in games without a star system)
+
+/// <summary>Scan hulk Hulk (0-based) of the derelict field your flagship holds at: three passes, ten readings, progress
+/// kept. The same order again on the hulk being scanned stops the scan; an order for another hulk moves the scan there.</summary>
+public sealed record HulkScanCommand(int Player, int ShipId, string SiteId, int Hulk) : Command(Player);
+
+/// <summary>Start job JobId on a scanned hulk of the derelict field your flagship holds at. The same order again on the
+/// running job calls it off (its progress is lost).</summary>
+public sealed record HulkJobCommand(int Player, int ShipId, string SiteId, int Hulk, string JobId) : Command(Player);

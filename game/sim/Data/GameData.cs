@@ -588,6 +588,7 @@ public sealed partial class GameData
             SystemRules = ReadSystemRules(mapsRoot, Amounts),
             SpaceSites = ReadSpaceSites(mapsRoot),
             ShipStatus = ReadShipStatus(mapsRoot),
+            Graveyard = ReadGraveyard(mapsRoot),
             Sources = sources,
             Files = parts,
             Setup = setup,
@@ -672,6 +673,7 @@ public sealed partial class GameData
         ValidateWorlds(problems);
         ValidateSystem(problems);
         ValidateSpaceJobs(problems);
+        ValidateGraveyard(problems); // GraveyardDefs.cs
         ValidateEras(problems);
         ValidateTechTree(problems);
         ValidateStartingSets(problems);

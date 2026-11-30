@@ -21,6 +21,9 @@ internal static class SpaceFuzz
         "ore:duranium_ore", "ore:tritanium_ore", "ore:deuterium", "ore:nope", "tow", "tow", "cutting_gear", "escort",
     };
 
+    private static readonly string[] HulkJobs = { "wake_sleepers", "rescue_survivors", "study_life", "safe_reactor", "pull_cells", "disable_guns", "seal_leak", "carry_cargo",
+        "carry_ore", "cut_plates", "read_core", "break_lock", "take_recorder", "study_source", "tow_hulk", "tow_hulk", "nope", "" }; // the Graveyard
+
     public static Command Next(DeterministicRng rng, Simulation sim)
     {
         int N(int n) => rng.NextInt(n);
@@ -42,8 +45,10 @@ internal static class SpaceFuzz
             var n = Chance(85) ? 4 : N(7);
             return Enumerable.Range(0, n).Select(_ => Chance(90) ? N(4) : rng.NextInt(-5, 100)).ToList();
         }
-        switch (N(10))
+        switch (N(12))
         {
+            case 10: return new HulkScanCommand(p, shipId, Site()!, Chance(90) ? N(7) : rng.NextInt(-3, 99)); // the Graveyard
+            case 11: return new HulkJobCommand(p, shipId, Site()!, Chance(90) ? N(7) : rng.NextInt(-3, 99), Chance(4) ? null! : Pick(HulkJobs));
             case 0: return new SiteCourseCommand(p, shipId, Site()!);
             case 1: return new SiteScanCommand(p, shipId, Site()!);
             case 2: return new SiteWorkCommand(p, shipId, Site()!, Chance(5) ? null! : Pick(Actions));
@@ -56,7 +61,7 @@ internal static class SpaceFuzz
                 var field = Chance(95) ? (DebugSpaceField)N(Enum.GetValues<DebugSpaceField>().Length) : (DebugSpaceField)rng.NextInt(-3, 20);
                 var id = field switch
                 {
-                    DebugSpaceField.SpawnSite => Pick(new[] { "derelict", "known_derelict", "debris", "station", "asteroid", "nope", "comet", "lifepods", "hidden_ship", "alien_probe", "alien_probe" }),
+                    DebugSpaceField.SpawnSite => Pick(new[] { "derelict", "known_derelict", "debris", "station", "asteroid", "nope", "comet", "lifepods", "hidden_ship", "alien_probe", "alien_probe", "graveyard", "graveyard", "graveyard" }),
                     DebugSpaceField.SpawnEvent => Pick(new[] { "rogue_asteroid", "comet", "lifepods", "stranded_ship", "anomaly", "derelict", "station", "nope" }),
                     DebugSpaceField.SystemDown => Pick(new[] { "sensors", "engines", "tractor", "lifesupport", "life_support", "nope" }),
                     DebugSpaceField.Crew or DebugSpaceField.Injure => Pick(new[] { "exploration", "engineering", "science", "defense", "nope" }),
@@ -151,6 +156,21 @@ public class SpaceJobFuzzTests
             if (s.Kind == SiteKind.AlienProbe) Assert.True(s.Follow >= -1 && s.Follow < sim.Players.Count);
             else Assert.Equal(-1, s.Follow);
         }
+        foreach (var s in sys.Sites.Where(s => s.Kind == SiteKind.Graveyard)) // the Graveyard: fields keep their hulks; what a player sees stays in range
+            for (var p = 0; p < sim.Players.Count; p++)
+            {
+                if (sys.GraveyardOf(p, s.Id) is not { } field)
+                {
+                    Assert.True(sys.SiteKnowledgeOf(p, s.Id) < SiteKnowledge.Identified);
+                    continue;
+                }
+                Assert.InRange(field.Hulks.Count, 1, 12);
+                Assert.InRange(field.LogPieces, 0, field.Hulks.Count);
+                Assert.Equal(field.StoryKnown, field.StoryText.Length > 0);
+                Assert.All(field.Hulks, h => Assert.True(h.ScanPercent is >= 0f and <= 100f && h.Readings.Count == 10 && (h.Jobs.Count == 0 || (h.ScanPercent >= 100f && !h.Lost && !h.Towed))));
+                Assert.True(field.Hulks.Count(h => h.Scanning) <= 1, "one hulk at a time");
+                Assert.True(field.Hulks.Sum(h => h.Jobs.Count(j => j.Active)) <= 1, "one job at a time");
+            }
         Assert.Equal(sys.Sites.Count, sys.Sites.Select(s => s.Id).Distinct().Count());
         Assert.All(sim.Players, pl => Assert.All(Enumerable.Range(0, pl.Stock.Count), r => Assert.True(pl.Stock[r] >= Fix64.Zero)));
     }

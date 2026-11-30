@@ -105,7 +105,8 @@
       "maps/system.json",
       "maps/sites.json",
       "maps/ship_status.json",
-      "maps/events.json"
+      "maps/events.json",
+      "maps/graveyard.json"
     ],
     "surfaces": [
       "surfaces/notes.json",

@@ -218,6 +218,11 @@ public enum DebugSpaceField
     /// <summary>Phase 3: an event of kind Id (rogue_asteroid, comet, lifepods, stranded_ship, anomaly) arrives now (Value =
     /// variant index, -1 = by the hash).</summary>
     SpawnEvent,
+    /// <summary>The Graveyard: finish the Target player's scan of hulk Value (0-based) at site Id (the site is Identified too).</summary>
+    HulkScan,
+    /// <summary>The Graveyard: set a hulk's damage band at site Id: Value = hulk × 10 + band (1 scarred .. 5 wreckage); its
+    /// hull becomes the band's top and its readings are rolled for the new band.</summary>
+    HulkBand,
 }
 
 /// <summary>Test panel: a space-jobs edit (see <see cref="DebugSpaceField"/>).</summary>
