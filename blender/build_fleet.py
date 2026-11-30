@@ -28,20 +28,25 @@ LIT = True            # False on a dead ship: windows dark, engines cold, glow l
 
 
 # ------------------------------------------------------------------ materials of the makers
-def _extra(name, factory):
-    C.EXTRA[name] = (factory, None)
+def _extra(kind, name, *a, **kw):
+    """A maker's material: K.panel / K.plain / K.emit for Cycles, and the game spec from the same numbers."""
+    g = kw.get
+    spec = {'panel': lambda: ('pan', a[0], a[1], g('seam_mul', 0.3), g('size', (2.4, 1.6)), g('metal', 0.0), g('rough', 0.55)),
+            'plain': lambda: ('sim', a[0], g('metal', 0.0), g('rough', 0.5)),
+            'emit': lambda: ('emit', a[0], 1.0)}[kind]()
+    C.EXTRA[name] = (lambda: getattr(K, kind)(name, *a, **kw), spec)
 
 
-_extra('iron', lambda: K.panel('iron', (0.2, 0.2, 0.21), (0.15, 0.15, 0.16), size=(3.2, 1.8), metal=0.6, rough=0.55, seam=0.03, grime=0.6, age=0.4))
-_extra('rust', lambda: K.panel('rust', (0.3, 0.13, 0.06), (0.22, 0.1, 0.05), size=(2.2, 1.4), metal=0.3, rough=0.75, seam=0.03, grime=0.8, age=0.5))
-_extra('gun', lambda: K.panel('gun', (0.085, 0.09, 0.105), (0.065, 0.07, 0.08), size=(5.2, 2.6), metal=0.75, rough=0.42, seam=0.035, seam_mul=0.25, grime=0.35))
-_extra('gun2', lambda: K.panel('gun2', (0.17, 0.175, 0.19), (0.13, 0.135, 0.15), size=(2.6, 1.3), metal=0.7, rough=0.38, seam=0.03, grime=0.3))
-_extra('crimson', lambda: K.plain('crimson', (0.35, 0.012, 0.012), rough=0.42, metal=0.3, grime=0.35))
-_extra('glow_r', lambda: K.emit('glow_r', (1.0, 0.12, 0.04), 5.0))
-_extra('chitin', lambda: K.panel('chitin', (0.045, 0.17, 0.16), (0.03, 0.12, 0.13), size=(7.0, 1.1), metal=0.65, rough=0.3, seam=0.02, seam_mul=0.5, grime=0.25, coat=0.6, wob=0.03))
-_extra('chitin2', lambda: K.plain('chitin2', (0.32, 0.17, 0.05), rough=0.3, metal=1.0, rvar=0.2, grime=0.4, bump=0.006))
-_extra('vein', lambda: K.emit('vein', (0.15, 1.0, 0.8), 3.0))
-_extra('eng_glow', lambda: K.emit('eng_glow', (0.45, 0.65, 1.0), 7.0))
+_extra('panel', 'iron', (0.2, 0.2, 0.21), (0.15, 0.15, 0.16), size=(3.2, 1.8), metal=0.6, rough=0.55, seam=0.03, grime=0.6, age=0.4)
+_extra('panel', 'rust', (0.3, 0.13, 0.06), (0.22, 0.1, 0.05), size=(2.2, 1.4), metal=0.3, rough=0.75, seam=0.03, grime=0.8, age=0.5)
+_extra('panel', 'gun', (0.085, 0.09, 0.105), (0.065, 0.07, 0.08), size=(5.2, 2.6), metal=0.75, rough=0.42, seam=0.035, seam_mul=0.25, grime=0.35)
+_extra('panel', 'gun2', (0.17, 0.175, 0.19), (0.13, 0.135, 0.15), size=(2.6, 1.3), metal=0.7, rough=0.38, seam=0.03, grime=0.3)
+_extra('plain', 'crimson', (0.35, 0.012, 0.012), rough=0.42, metal=0.3, grime=0.35)
+_extra('emit', 'glow_r', (1.0, 0.12, 0.04), 5.0)
+_extra('panel', 'chitin', (0.045, 0.17, 0.16), (0.03, 0.12, 0.13), size=(7.0, 1.1), metal=0.65, rough=0.3, seam=0.02, seam_mul=0.5, grime=0.25, coat=0.6, wob=0.03)
+_extra('plain', 'chitin2', (0.32, 0.17, 0.05), rough=0.3, metal=1.0, rvar=0.2, grime=0.4, bump=0.006)
+_extra('emit', 'vein', (0.15, 1.0, 0.8), 3.0)
+_extra('emit', 'eng_glow', (0.45, 0.65, 1.0), 7.0)
 
 
 # ------------------------------------------------------------------ lofted hulls
@@ -109,6 +114,8 @@ def resample(keys, per=5):
 
 def loft(secs, mat, seg=44, caps=True, sharp=42.0, bevel=0.0, scale=1.0):
     secs = sorted(secs)
+    if k.lod != 1.0 and seg > 12:          # game model; 12 and under are facets that make the shape (crystals, 8-sided arks)
+        seg = max(12, int(round(seg * k.lod)))
     if scale != 1.0:
         secs = [(s[0], s[1] * scale, s[2] * scale, s[3], s[4]) for s in secs]
     L = Loft(secs)
@@ -621,29 +628,29 @@ def mk_manta(R, dmg):
     return anchors
 
 
-_extra('gun_s', lambda: K.panel('gun_s', (0.3, 0.26, 0.19), (0.24, 0.21, 0.15), size=(5.2, 2.6), metal=0.5, rough=0.5, seam=0.035, seam_mul=0.3, grime=0.45))
-_extra('gun_s2', lambda: K.panel('gun_s2', (0.4, 0.35, 0.26), (0.33, 0.29, 0.21), size=(2.6, 1.3), metal=0.5, rough=0.45, seam=0.03, grime=0.4))
-_extra('gun_w', lambda: K.panel('gun_w', (0.42, 0.44, 0.47), (0.35, 0.37, 0.4), size=(5.2, 2.6), metal=0.6, rough=0.4, seam=0.035, seam_mul=0.3, grime=0.35))
-_extra('gun_w2', lambda: K.panel('gun_w2', (0.56, 0.58, 0.61), (0.48, 0.5, 0.53), size=(2.6, 1.3), metal=0.6, rough=0.38, seam=0.03, grime=0.3))
-_extra('chitin_r', lambda: K.panel('chitin_r', (0.2, 0.035, 0.03), (0.14, 0.025, 0.03), size=(7.0, 1.1), metal=0.6, rough=0.3, seam=0.02, seam_mul=0.5, grime=0.25, coat=0.6, wob=0.03))
-_extra('chitin_p', lambda: K.panel('chitin_p', (0.5, 0.46, 0.36), (0.42, 0.38, 0.3), size=(7.0, 1.1), metal=0.3, rough=0.35, seam=0.02, seam_mul=0.5, grime=0.35, coat=0.5, wob=0.03))
-_extra('vein_o', lambda: K.emit('vein_o', (1.0, 0.45, 0.1), 3.0))
-_extra('vein_w', lambda: K.emit('vein_w', (0.8, 0.9, 1.0), 3.0))
-_extra('ice', lambda: K.plain('ice', (0.3, 0.45, 0.6), rough=0.08, metal=0.4, rvar=0.05, grime=0.05, coat=1.0))
-_extra('ice2', lambda: K.plain('ice2', (0.6, 0.75, 0.9), rough=0.12, metal=0.5, rvar=0.08, grime=0.08, coat=0.6))
-_extra('amberc', lambda: K.plain('amberc', (0.35, 0.16, 0.02), rough=0.1, metal=0.5, rvar=0.05, grime=0.05, coat=1.0))
-_extra('amberc2', lambda: K.plain('amberc2', (0.7, 0.4, 0.08), rough=0.14, metal=0.6, rvar=0.08, grime=0.08, coat=0.6))
-_extra('patch_y', lambda: K.plain('patch_y', (0.45, 0.33, 0.06), rough=0.6, grime=0.6))
-_extra('patch_b', lambda: K.panel('patch_b', (0.07, 0.2, 0.22), (0.05, 0.15, 0.17), size=(2.0, 1.2), rough=0.6, grime=0.7))
-_extra('chrome', lambda: K.plain('chrome', (0.8, 0.8, 0.83), rough=0.14, metal=1.0, rvar=0.08, grime=0.1))
-_extra('ivory', lambda: K.panel('ivory', (0.78, 0.75, 0.66), (0.7, 0.67, 0.6), size=(3.0, 1.5), rough=0.45, seam=0.025, seam_mul=0.5, grime=0.25))
-_extra('bronze', lambda: K.panel('bronze', (0.42, 0.24, 0.09), (0.34, 0.19, 0.07), size=(2.4, 1.2), metal=1.0, rough=0.34, seam=0.03, grime=0.45))
-_extra('verdi', lambda: K.plain('verdi', (0.1, 0.3, 0.25), rough=0.7, metal=0.3, grime=0.5, bump=0.004))
-_extra('glow_a', lambda: K.emit('glow_a', (1.0, 0.55, 0.12), 5.0))
-_extra('teal', lambda: K.panel('teal', (0.04, 0.22, 0.25), (0.03, 0.17, 0.2), size=(3.0, 1.6), rough=0.5, grime=0.3))
-_extra('obsid', lambda: K.plain('obsid', (0.07, 0.05, 0.15), rough=0.1, metal=0.3, rvar=0.05, grime=0.05, coat=1.0))
-_extra('facet', lambda: K.plain('facet', (0.3, 0.18, 0.55), rough=0.14, metal=0.7, rvar=0.08, grime=0.1, coat=0.6))
-_extra('ameth', lambda: K.emit('ameth', (0.55, 0.25, 1.0), 4.0))
+_extra('panel', 'gun_s', (0.3, 0.26, 0.19), (0.24, 0.21, 0.15), size=(5.2, 2.6), metal=0.5, rough=0.5, seam=0.035, seam_mul=0.3, grime=0.45)
+_extra('panel', 'gun_s2', (0.4, 0.35, 0.26), (0.33, 0.29, 0.21), size=(2.6, 1.3), metal=0.5, rough=0.45, seam=0.03, grime=0.4)
+_extra('panel', 'gun_w', (0.42, 0.44, 0.47), (0.35, 0.37, 0.4), size=(5.2, 2.6), metal=0.6, rough=0.4, seam=0.035, seam_mul=0.3, grime=0.35)
+_extra('panel', 'gun_w2', (0.56, 0.58, 0.61), (0.48, 0.5, 0.53), size=(2.6, 1.3), metal=0.6, rough=0.38, seam=0.03, grime=0.3)
+_extra('panel', 'chitin_r', (0.2, 0.035, 0.03), (0.14, 0.025, 0.03), size=(7.0, 1.1), metal=0.6, rough=0.3, seam=0.02, seam_mul=0.5, grime=0.25, coat=0.6, wob=0.03)
+_extra('panel', 'chitin_p', (0.5, 0.46, 0.36), (0.42, 0.38, 0.3), size=(7.0, 1.1), metal=0.3, rough=0.35, seam=0.02, seam_mul=0.5, grime=0.35, coat=0.5, wob=0.03)
+_extra('emit', 'vein_o', (1.0, 0.45, 0.1), 3.0)
+_extra('emit', 'vein_w', (0.8, 0.9, 1.0), 3.0)
+_extra('plain', 'ice', (0.3, 0.45, 0.6), rough=0.08, metal=0.4, rvar=0.05, grime=0.05, coat=1.0)
+_extra('plain', 'ice2', (0.6, 0.75, 0.9), rough=0.12, metal=0.5, rvar=0.08, grime=0.08, coat=0.6)
+_extra('plain', 'amberc', (0.35, 0.16, 0.02), rough=0.1, metal=0.5, rvar=0.05, grime=0.05, coat=1.0)
+_extra('plain', 'amberc2', (0.7, 0.4, 0.08), rough=0.14, metal=0.6, rvar=0.08, grime=0.08, coat=0.6)
+_extra('plain', 'patch_y', (0.45, 0.33, 0.06), rough=0.6, grime=0.6)
+_extra('panel', 'patch_b', (0.07, 0.2, 0.22), (0.05, 0.15, 0.17), size=(2.0, 1.2), rough=0.6, grime=0.7)
+_extra('plain', 'chrome', (0.8, 0.8, 0.83), rough=0.14, metal=1.0, rvar=0.08, grime=0.1)
+_extra('panel', 'ivory', (0.78, 0.75, 0.66), (0.7, 0.67, 0.6), size=(3.0, 1.5), rough=0.45, seam=0.025, seam_mul=0.5, grime=0.25)
+_extra('panel', 'bronze', (0.42, 0.24, 0.09), (0.34, 0.19, 0.07), size=(2.4, 1.2), metal=1.0, rough=0.34, seam=0.03, grime=0.45)
+_extra('plain', 'verdi', (0.1, 0.3, 0.25), rough=0.7, metal=0.3, grime=0.5, bump=0.004)
+_extra('emit', 'glow_a', (1.0, 0.55, 0.12), 5.0)
+_extra('panel', 'teal', (0.04, 0.22, 0.25), (0.03, 0.17, 0.2), size=(3.0, 1.6), rough=0.5, grime=0.3)
+_extra('plain', 'obsid', (0.07, 0.05, 0.15), rough=0.1, metal=0.3, rvar=0.05, grime=0.05, coat=1.0)
+_extra('plain', 'facet', (0.3, 0.18, 0.55), rough=0.14, metal=0.7, rvar=0.08, grime=0.1, coat=0.6)
+_extra('emit', 'ameth', (0.55, 0.25, 1.0), 4.0)
 
 
 def round_keys(prof, p=2):
@@ -1235,6 +1242,140 @@ def scorch(mats, hits):
             t.links.new(K._math(t, 'MULTIPLY', eb, K._math(t, 'SUBTRACT', 1.0, fac, clamp=True)), es)
 
 
+# ------------------------------------------------------------------ game model (--game); notes in blender/fleet.md
+def game_textures(out):
+    """The shared tiling textures of every panel material, written once; every hulk glb points at them."""
+    import numpy as np
+
+    def tile_noise(n, cells, rng):          # Blender's Python has no scipy: smooth wrap-round upsampling by hand
+        g = rng.random((cells, cells)).astype(np.float32)
+        t = np.arange(n) * cells / n
+        i = t.astype(int)
+        f = t - i
+        f = f * f * (3 - 2 * f)
+        j = (i + 1) % cells
+        top, bot = g[i][:, i] * (1 - f) + g[i][:, j] * f, g[j][:, i] * (1 - f) + g[j][:, j] * f
+        return top * (1 - f[:, None]) + bot * f[:, None]
+
+    def save(arr, path):                    # ... and no PIL
+        h, w = arr.shape[:2]
+        img = bpy.data.images.new(os.path.basename(path), w, h)
+        px = np.ones((h, w, 4), np.float32)
+        px[..., :3] = np.clip(arr, 0, 1)[::-1]
+        img.pixels.foreach_set(px.ravel())
+        img.filepath_raw, img.file_format = path, 'JPEG'
+        img.save(quality=88)
+        return img
+
+    C._tile_noise, C._save = tile_noise, save
+    os.makedirs(out, exist_ok=True)
+    C.game_materials(out)
+
+
+def soot(obs, hits):
+    """scorch() for the game model: a vertex colour (white = clean, near black round a hit) that Godot multiplies into albedo."""
+    import numpy as np
+    for ob in obs:
+        me = ob.data
+        n = len(me.vertices)
+        co = np.empty(n * 3, np.float32)
+        me.vertices.foreach_get('co', co)
+        co = co.reshape(n, 3)
+        nz = np.array([noise.noise(Vector(p) * 0.22) for p in co], np.float32)
+        fac = np.zeros(n, np.float32)
+        for c, r in hits[:10]:
+            t = np.clip((np.linalg.norm(co - np.array(c, np.float32), axis=1) + nz * 0.8 * r - r * 0.9) / (r * 1.4), 0, 1)
+            fac = np.maximum(fac, 1 - t * t * (3 - 2 * t))
+        rgba = np.ones((n, 4), np.float32)
+        rgba[:, :3] = (1 - 0.94 * fac)[:, None]
+        me.color_attributes.new('Col', 'FLOAT_COLOR', 'POINT').data.foreach_set('color', rgba.ravel())
+
+
+def share_textures(path, pan, tex='tex'):
+    """The exporter wrote no images: point the panel and foil materials of the glb at the shared files in tex/."""
+    import json, struct
+    b = open(path, 'rb').read()
+    jl = struct.unpack_from('<I', b, 12)[0]
+    js, rest = json.loads(b[20:20 + jl]), b[20 + jl:]
+    files = []
+
+    def T(f):
+        if f not in files:
+            files.append(f)
+        return {'index': files.index(f)}
+
+    for m in js.get('materials', []):
+        if m['name'] in ('gold', 'silver'):
+            m['normalTexture'] = T('g_foil_n.jpg')
+        elif m['name'] in pan:
+            m.setdefault('pbrMetallicRoughness', {})['baseColorTexture'] = T('g_%s_a.jpg' % m['name'])
+            m['normalTexture'] = T('g_%s_n.jpg' % m['name'])
+    if files:
+        js['images'] = [{'uri': tex + '/' + f} for f in files]
+        js['samplers'] = [{'magFilter': 9729, 'minFilter': 9987}]
+        js['textures'] = [{'source': i, 'sampler': 0} for i in range(len(files))]
+    out = json.dumps(js, separators=(',', ':')).encode()
+    out += b' ' * (-len(out) % 4)
+    with open(path, 'wb') as f:
+        f.write(struct.pack('<4sIII4s', b'glTF', 2, 20 + len(out) + len(rest), len(out), b'JSON') + out + rest)
+
+
+def export_hulk(path, coll, pivots, pan, budget):
+    """Parts as nodes (Hull, or Aft / Fore / Mid; Debris), each with its origin at its own centre, under the root Hulk whose
+    origin is the centre of the hull; bow to Blender +Y = Godot -Z; the empty Size carries the hull's half extents."""
+    import numpy as np
+    bpy.context.view_layer.update()
+    R90 = rotZ(PI / 2)
+    parts = {}
+    for ob in [o for o in coll.objects if o.type == 'MESH']:
+        if not ob.data.polygons:
+            bpy.data.objects.remove(ob)
+            continue
+        part = 'Debris' if 'Debris' in ob.name else ('Fore', 'Mid')[pivots.index(ob.parent)] if ob.parent else 'Aft' if pivots else 'Hull'
+        W = ob.matrix_world.copy()
+        ob.parent = None
+        ob.matrix_world = Matrix.Identity(4)
+        ob.data.transform(R90 @ W)
+        parts.setdefault(part, []).append(ob)
+    for p in pivots:
+        bpy.data.objects.remove(p)
+
+    def box(obs):
+        co = np.concatenate([np.array([v.co for v in o.data.vertices], np.float32) for o in obs])
+        return Vector(co.min(0)), Vector(co.max(0))
+
+    lo, hi = box([o for p, obs in parts.items() if p != 'Debris' for o in obs])
+    ctr = (lo + hi) / 2
+    root = bpy.data.objects.new('Hulk', None)
+    coll.objects.link(root)
+    size = bpy.data.objects.new('Size', None)
+    coll.objects.link(size)
+    size.parent = root
+    size['half_width'], size['half_length'], size['half_height'] = [round(v, 2) for v in (hi - lo) / 2]
+    tris = sum(len(p.vertices) - 2 for obs in parts.values() for o in obs for p in o.data.polygons)
+    used = {}
+    for part, obs in parts.items():
+        lo, hi = box(obs)
+        e = bpy.data.objects.new(part, None)
+        coll.objects.link(e)
+        e.parent = root
+        e.location = (lo + hi) / 2 - ctr
+        for ob in obs:
+            ob.data.transform(Matrix.Translation(-(lo + hi) / 2))
+            ob.parent = e
+            nm = '%s_%s' % (part, ob.data.materials[0].name)
+            used[nm] = used.get(nm, 0) + 1                         # debris cut by a break is in two or three pieces
+            ob.name = ob.data.name = nm if used[nm] == 1 else '%s_%d' % (nm, used[nm])
+            if tris > budget and len(ob.data.polygons) > 60:       # over budget: collapse, applied by the exporter
+                ob.modifiers.new('Thin', 'DECIMATE').ratio = budget / tris
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', export_yup=True, export_apply=True, export_image_format='NONE',
+                              export_vertex_color='ACTIVE', export_all_vertex_colors=False, export_cameras=False, export_lights=False,
+                              export_animations=False, export_extras=True)
+    share_textures(path, pan)
+    print('game model %s: %d tris before thinning to %d, parts %s, %.2f MB' % (path, tris, budget, sorted(parts), os.path.getsize(path) / 1e6), flush=True)
+
+
 # ------------------------------------------------------------------ one ship
 def cycles_device(scene):
     scene.render.engine = 'CYCLES'
@@ -1273,7 +1414,14 @@ def main():
     ap.add_argument('--spp', type=int, default=64)
     ap.add_argument('--view', default='hero')
     ap.add_argument('--name', default='')
+    ap.add_argument('--game', default='', help='write the game model of --id / --damage to this .glb and stop')
+    ap.add_argument('--tris', type=int, default=20000, help='--game: triangle budget')
+    ap.add_argument('--game-tex', default='', help='write the shared textures of the game models to this folder and stop')
     a = ap.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
+    if a.game_tex:
+        return game_textures(os.path.abspath(a.game_tex))
+    if a.game:
+        k.lod, k.min_r, k.min_box, k.one_key = 0.5, 0.065, 0.5, True
     t0 = time.time()
     mi, var, seed, dmg = design(a.id)
     if a.damage >= 0:
@@ -1302,10 +1450,16 @@ def main():
         for xc in cuts:
             for i in range(3):
                 hits.append((Vector((xc + D.uniform(-4, 4), D.uniform(-1, 1) * 8, D.uniform(-1, 1) * 6)), D.uniform(7, 12)))
+    if a.game:
+        k.group = 'Debris'
     for c, r in hits:
         debris(c, r, int(5 + r * (0.6 if dmg < 4 else 1.0)), dm, D)
-    M = C.make_materials(False)
-    obs = k.build(M, coll, prefix='Fleet')
+    if a.game:
+        M, uvs = C.game_materials(None, images=False)
+        obs = k.build(M, coll, prefix='', bevels=False, uvscale=uvs)
+    else:
+        M = C.make_materials(False)
+        obs = k.build(M, coll, prefix='Fleet')
     print('geometry: %d faces, %.1fs' % (k.stats(), time.time() - t0), flush=True)
     if dmg >= 2 or (dmg == 1 and hits):
         for ob in obs:
@@ -1315,7 +1469,10 @@ def main():
                 if dmg == 1 and i > 0:
                     break
                 bite(ob, c, r * (0.5 if dmg == 1 else 1.0), seed % 1000 + i)
-    scorch([m for m in M.values() if m.users], hits)
+    if a.game:
+        soot(obs, hits)
+    else:
+        scorch([m for m in M.values() if m.users], hits)
     pivots = []
     for i, xc in enumerate(cuts):
         piv = split(obs if i == 0 else [o for o in coll.objects if o.type == 'MESH' and o.parent is None], xc,
@@ -1324,6 +1481,8 @@ def main():
         piv.location += Vector((sgn * D.uniform(0.22, 0.36), D.uniform(-0.14, 0.14), D.uniform(-0.08, 0.16))) * ext
         piv.rotation_euler = (D.uniform(-0.6, 0.6), D.uniform(-0.3, 0.3), sgn * D.uniform(0.15, 0.4))
         pivots.append(piv)
+    if a.game:
+        return export_hulk(os.path.abspath(a.game), coll, pivots, set(uvs), a.tris)
     # ---- camera, lights
     bpy.context.view_layer.update()
     pts = [o.matrix_world @ v.co for o in coll.objects if o.type == 'MESH' for v in list(o.data.vertices)[::5]]

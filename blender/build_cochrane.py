@@ -1339,17 +1339,9 @@ def default_build(parts, drive, landers):
     if 'fwd' in parts: build_fwd(landers)
 
 
-def export_game(path, tmp, build=None):
-    """Write the game model (see docs/ship-model-contract.md)."""
-    t0 = time.time()
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    scene = bpy.context.scene
-    coll = bpy.data.collections.new('Ship')
-    scene.collection.children.link(coll)
-    k.lod, k.min_r, k.min_box, k.one_key = 0.3, 0.065, 0.5, True
-    k.M = rotZ(PI / 2)                  # bow to Blender +Y, which the exporter turns into Godot -Z
-    landers = []
-    (build or default_build)(['aft', 'mid', 'fwd'], False, landers)
+def game_materials(tmp, images=True):
+    """(materials, uv scales) of a game model. images=False: no textures are made or wired (build_fleet points its
+    glbs at shared files instead); the names in the uv scales are then the materials that want them."""
     # panel materials: (c1, c2, seam darkening, panel size in metres, metal, rough)
     PAN = {'white': ((0.80, 0.80, 0.78), (0.72, 0.72, 0.71), 0.55, (2.6, 1.7), 0, 0.55),
            'white_m': ((0.83, 0.83, 0.81), (0.74, 0.74, 0.73), 0.62, (3.4, 2.1), 0, 0.7),
@@ -1365,10 +1357,10 @@ def export_game(path, tmp, build=None):
            'radw': ((0.86, 0.87, 0.88), (0.83, 0.84, 0.86), 0.55, (3.6, 0.36), 0, 0.5)}
     M, uvs = {}, {}
     for name, (c1, c2, sm, size, metal, rough) in PAN.items():
-        a_, n_ = panel_textures(name, c1, c2, sm, tmp)
+        a_, n_ = panel_textures(name, c1, c2, sm, tmp) if images else (None, None)
         M[name] = game_material(name, (1, 1, 1), metal, rough, alb=a_, nrm=n_)
         uvs[name] = (1 / (4 * size[0]), 1 / (4 * size[1]))
-    fn = foil_normal('foil', tmp)
+    fn = foil_normal('foil', tmp) if images else None
     M['gold'] = game_material('gold', (1.0, 0.56, 0.16), 1.0, 0.28, nrm=fn)
     M['silver'] = game_material('silver', (0.9, 0.9, 0.92), 1.0, 0.24, nrm=fn)
     uvs['gold'] = uvs['silver'] = (1 / 3.0, 1 / 3.0)
@@ -1391,13 +1383,28 @@ def export_game(path, tmp, build=None):
     # a ship's own materials: game spec ('pan', c1, c2, seam, (w, h), metal, rough) | ('sim', col, metal, rough) | ('emit', col, strength)
     for name, (_, spec) in EXTRA.items():
         if spec[0] == 'pan':
-            a_, n_ = panel_textures(name, spec[1], spec[2], spec[3], tmp)
+            a_, n_ = panel_textures(name, spec[1], spec[2], spec[3], tmp) if images else (None, None)
             M[name] = game_material(name, (1, 1, 1), spec[5], spec[6], alb=a_, nrm=n_)
             uvs[name] = (1 / (4 * spec[4][0]), 1 / (4 * spec[4][1]))
         elif spec[0] == 'sim':
             M[name] = game_material(name, spec[1], spec[2], spec[3])
         else:
             M[name] = game_material(name, (0.02, 0.02, 0.02), 0, 0.3, emis=spec[1], estr=spec[2])
+    return M, uvs
+
+
+def export_game(path, tmp, build=None):
+    """Write the game model (see docs/ship-model-contract.md)."""
+    t0 = time.time()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    scene = bpy.context.scene
+    coll = bpy.data.collections.new('Ship')
+    scene.collection.children.link(coll)
+    k.lod, k.min_r, k.min_box, k.one_key = 0.3, 0.065, 0.5, True
+    k.M = rotZ(PI / 2)                  # bow to Blender +Y, which the exporter turns into Godot -Z
+    landers = []
+    (build or default_build)(['aft', 'mid', 'fwd'], False, landers)
+    M, uvs = game_materials(tmp)
     # decals
     make_decals({}, tmp)
     for name, text in DECALS:
