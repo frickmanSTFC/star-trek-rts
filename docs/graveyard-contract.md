@@ -346,3 +346,146 @@ primitives extends and its lamps turn green; the reverse to undock); the job act
 bright shot and sparks per mount and the mount going dark; items riding a tractor beam to the flagship; work lights,
 sealing and study beams at their spots; a data link. All effects from primitives and `ImmediateMesh`, additive and
 unshaded like the scan beams, no new shader unless tiny. Sounds from the existing set.
+
+## Part 2 sim side, filled in
+
+Built by the SIM 2 agent (2026-12-01). Every number is a placeholder in data; `Validate()` checks all of it. Code:
+`game/sim/Space/Graveyard.cs` (the part 2 blocks), `game/sim/Data/GraveyardDefs.cs`, `game/sim/Missions/MissionSpaceJobs.cs`,
+`game/sim/Data/GameData.Missions.cs`. Tests: `game/tests/FinalFrontier.Sim.Tests/GraveyardDockTests.cs`.
+
+**The fixed API, exact signatures.**
+- `public sealed record HulkDockCommand(int Player, int ShipId, string SiteId, int Hulk) : Command(Player)`, `CommandHash`
+  tag **49**. `Hulk` is the 0-based index. The ship must be the player's flagship. On the hulk it is docked or docking
+  with, the order undocks (a docking is broken off the same way: it then takes the whole undock time).
+- `public string? HulkDockProblem(int player, string siteId, int hulk)`: null = the order is accepted (docks, or undocks
+  on the hulk the ship is docked or docking with). Reasons, in this order: no such field / hulk / ship, "G-1 is lost",
+  "G-1 was towed away", "busy: call the job off first" (docking and undocking both wait for a running job), "docked with
+  G-2: undock first", "undocking already", "G-1 is wreckage: nothing to dock with", "the ship must be at …", a Starfleet
+  hold, "the ship is crippled", "the tractor is down: it holds her steady while we dock", "another ship is docked with
+  G-1", a critical hull.
+- `public sealed record HullSpot(float X, float Y, float Z)`: each −0.9..0.9, fractions of the hull's half size (x
+  across, y up, z along), the same frame as the pins. (0, 0, 0) = the whole hulk.
+- `HulkView` (init members, defaults in brackets): `bool Docked` (this player's flagship is locked on), `float
+  DockProgress` (0..1 while docking **and** while undocking, both run 0 → 1; **−1** otherwise, also when docked),
+  `bool Undocking`, `int Guns` (mounts of live guns; **0** = none, and 0 until the weapons reading is known; it keeps its
+  count after the guns are disabled), `IReadOnlyList<HullSpot> GunSpots` (`Guns` of them; empty with 0).
+- `HulkJobView` (init members): `string Kind`, `bool NeedsDock`, `int Steps` (1..8), `int StepsDone` (0..Steps: a running
+  job counts up; a done job = Steps; a guns job that was called off keeps its count), `IReadOnlyList<HullSpot> Spots`
+  (exactly `Steps` of them, in step order). `Seconds` is what the job takes now (a leak and the docked speed included).
+  `Progress` of a called-off guns job is `StepsDone / Steps` (every other job: 0).
+- `GraveyardView.DockedHulk` (init, default −1): the index of the hulk this player's flagship is docked with, docking
+  with or undocking from; **−1** = none of those.
+- `Version` changes when docking starts, locks on, undocking starts and ends, when a step finishes, and when a course is
+  held for an undock. `DockProgress` and `Progress` move every tick without a `Version` change (read them each frame).
+
+**Which job is which** (`HulkJobView.Kind`; `NeedsDock` = dock job):
+
+| Job id | Kind | Dock or range | Steps | Spots |
+|---|---|---|---|---|
+| `disable_guns` | `guns` | range | 1 + `Guns` (3..7) | [0] = (0, 0, 0) the pulse, then `GunSpots` in order |
+| `safe_reactor` | `reactor` | dock | 3..5 by the hash | at the energy pin, close together |
+| `seal_leak` | `leak` | range | 1 | the radiation pin |
+| `pull_cells` | `cells` | dock | one per cell | [0] = the energy pin, the others spread round it |
+| `carry_cargo`, `carry_ore` | `cargo` | range | one per container | [0] = the cargo pin, the others spread round it |
+| `cut_plates` | `plates` | range | one per piece | [0] = the cargo pin, spread |
+| `wake_sleepers` | `sleepers` | dock | one per sleeper | [0] = the life pin, spread |
+| `rescue_survivors` | `survivors` | dock | one per person | [0] = the life pin, spread |
+| `read_core` (3..6), `break_lock` (4..6), `take_recorder` (1), `take_core` (1) | `data` | dock | by the hash | at the data pin, close together |
+| `study_life` | `life` | dock | 2..4 | at the life pin |
+| `study_source` | `source` | range | 2..4 | at the unknown pin |
+| `tow_hulk` | `tow` | range | 1 | a spot by the hash (the structure reading's) |
+
+"Spread" = up to a third of the half size from the first spot, "close" = up to an eighth. Steps finish at equal shares of
+the job's time, one after the other.
+
+**Added members.**
+- `int StarSystemState.HulkDockSeconds(int player)`: seconds docking takes this player now.
+- `bool HulkDocked(int player, string siteId)`, `bool HulkJobDone(string siteId, string jobId)`, `bool HulkJobLost(string
+  siteId, string jobId)`, `bool NoHulkToDock(string siteId)`, `bool InPort(int player)`: what the missions ask.
+- `DebugSpaceField.HulkDock` (the debug field; last in the enum): **Id = site, Value = hulk index**. The target player's
+  flagship, which must hold at that field, is docked with the hulk at once: no flying in, no guns, no tractor check; a
+  dock with another hulk is moved. Refused for a wreckage, lost or towed hulk, and when docked with it already.
+- `HulkJobDef.Kind`, `.Dock`, `.StepsMin`, `.StepsMax`; `GraveyardRules.DockSeconds`, `.UndockSeconds`, `.RangeSpeed`,
+  `.DockReactorHull`, `.GunMountsMin`, `.GunMountsMax`, `GraveyardRules.JobKinds`, `GraveyardRules.MaxSteps` (8).
+- New job `take_core` (reading data, state `core_locked`, dock, 40 s, no needs): one `data_core` salvage item in the hold.
+- `SpaceSite.Name` is settable inside the sim (a lone hulk's site is renamed).
+
+**Data keys added** (`data/maps/graveyard.json`; notes in its `_notes_graveyard`).
+- `graveyard.dock`: `seconds` 20, `undock_seconds` 8, `range_speed` 2, `reactor_hull` 2.
+- `graveyard.risks.gun_mounts` [2, 6].
+- Per job: `kind` (one of the twelve above; required), `dock` (true = dock job), `steps` [min, max] (default [1, 1];
+  ignored for a guns job and for a job that pays salvage, ore or survivors: those count mounts and items).
+- `data/missions/space_jobs.json`: the three missions; vocabulary in `data/missions/notes.json`.
+
+**Rules as built.**
+- **Docking.** Any band but Wreckage (Broken is allowed; "at its larger half" is the view's business). Time = `dock.seconds`
+  × the `alongside_time` lever; undocking = `dock.undock_seconds` × the same lever. One hulk per ship, one ship per hulk.
+  The tractor is only checked when docking starts. Docking does not need the hulk scanned. Live guns fire once per player
+  for a job **or** a dock, whichever comes first (the same once). A ship that is crippled or leaves any other way is
+  torn loose at once. A hulk that is lost, towed away or turned to wreckage frees the ship at once.
+- **A course order while docked or docking** (`SetCourseCommand`, `SiteCourseCommand`) is accepted, calls a running hulk
+  scan and job off at once, starts the undock, and is flown when the undock is done (it is checked again then; a later
+  course order replaces it).
+- **Dock jobs** on an undocked hulk say "dock first", after what the ship lacks ("needs Medical 2 (you have 1)" comes
+  first) and before "busy". While docking or undocking no job starts ("busy: docking"). **A wreckage hulk can't be
+  docked, so its dock jobs are done from range** (`NeedsDock` false): a recorder or survivors in a cloud of pieces stay
+  reachable.
+- **Range jobs** of the hulk the ship is docked with take 1 / `range_speed` of their seconds (rounded up; set when the job
+  starts). A job running from range on another hulk is not faster.
+- **Guns.** Mounts and their spots are rolled from the hulk's hash. A called-off guns job (the order, leaving, crippled)
+  keeps its finished steps on the hulk, for every player; started again it takes only the share that is left.
+- **Reactor.** Docked with the hulk when `safe_reactor`'s time runs out: `timeout.hull` × `dock.reactor_hull` (30),
+  whether a job ran or not; not docked but with a job running there: 15 as before.
+- **Jobs of one reading are alternatives**: once one is done the others say "not possible any more: … was done". In the
+  data this only pairs `break_lock` and `take_core`; a core taken unread no longer counts as a log piece in reach.
+
+**Missions** (pool jobs; none places anything until it is accepted; each fails when its hulk is lost or its job can no
+longer be done, and, as every pool job, when the ship is crippled).
+- Vocabulary: action `place_hulk` { `bind`, `maker`, `band`, `readings`: a list of `reading:state`, `near`, `min`, `max` }
+  (a graveyard site named "Derelict G-n" with one hulk; unlisted readings take their first, quiet state, the structure
+  goes by the band; Detected for the player; `near` defaults to the ship in a space chain, else the colony); conditions
+  `graveyard` { `site`, `state`: `docked` | `job`, `job` } beside the part 1 states (`scanned` = the hulk scanned),
+  `capability` { `id`, `level` } (the offer gate), `port` {} (holding at a station, or a colony ship in orbit of its
+  colony).
+- `cold_sleep` "Cold Sleep": offered with medical 2, after 240 s. Scarred `hauler`, `life:cold_sleep`. Stages `identify`
+  (site scan) → `scan` (hulk scan) → `dock` → `sleepers` (job `wake_sleepers`) → `deliver` (`port`). 50 latinum + 1
+  medical stores.
+- `silence_the_guns` "Silence the Guns": defense 2, after 480 s. Gutted `blade`, `weapons:live`, `data:core_locked`.
+  Stages `identify` → `scan` → `guns` (job `disable_guns`) → `dock` → `core` (job `break_lock` **or** `take_core`).
+  40 latinum + 40 research.
+- `dead_reckoning` "Dead Reckoning": engineering 2 and tractor 2, after 720 s. Holed `trader`, `energy:reactor_failing`,
+  `structure:sound`. Stages `identify` → `scan` → `reactor` (job `safe_reactor`) → `tow` (job `tow_hulk`) → `deliver`
+  (a tow handed in at a station or the colony). 60 latinum + 40 research.
+
+**Hash.** `HulkDockCommand` has its own tag. New state is hashed only when used: a flagship's dock and held course only
+while it is docked or docking, a hulk's burnt mounts and fixed readings only on a hulk that has them. No step data is
+stored: steps and spots are worked out from the hulk's seed when asked. A game that never docks, never calls a guns job
+off and has no lone hulk hashes as before, with two exceptions that come from the data: `take_core` is a new job on
+hulks with a locked core, and a system game with missions on has three more pool jobs in its book (as part 1 added one).
+Planet-only games and the balance runner are untouched.
+
+**Existing expectations changed** (all in `GraveyardTests`, none a recorded hash).
+- The helper `Equip` docks through the test panel when a job says "dock first".
+- `EveryJobCanBeDoneOnTheShipOnceItHasWhatTheJobNeeds`: a listed job's reason may now be "dock first" as well as "needs …".
+- `AFailingReactorThatRunsOutLosesTheHulkAndHurtsAShipWorkingOnIt`: the hull lost is 30 (15 × `reactor_hull`), because
+  `safe_reactor` is a dock job and the ship is docked; the second half docks before it starts the job.
+- `SpaceJobTests.ThePoolIsOffered…` lists the three new pool jobs. `SpaceJobFuzzTests` sends `HulkDockCommand` and
+  `take_core` (its command stream changed) and checks the new view members.
+
+**Lead's decisions to confirm.**
+- Dock jobs on wreckage are done from range (otherwise recorders and survivors there could never be reached).
+- "Half the reward" for the core: the mission pays the same either way and ends as soon as the core is read or aboard;
+  the half is the core itself (`data_core`: 30 latinum sold or 60 research handed in, against `break_lock`'s 60–100
+  research and the log piece). The mission does not wait for the core to reach a station.
+- Dead Reckoning's hulk is Holed but reads `structure:sound` so that she can be towed (only a sound hull offers
+  `tow_hulk`); her card reads "Hull 62%. Burn marks, all parts in place."
+- Her reactor clock starts when the scan reads it (the part 1 rule), not when the mission is accepted.
+- Cold Sleep ends when the ship reaches port; sleepers who joined a short-handed crew are not counted out again.
+- The three offers wait 240 / 480 / 720 s so they do not all arrive at the start of a game.
+- `take_core` is on every hulk with a locked core, not only the mission's.
+
+**Not done.**
+- Colony ships were not played through the three missions (the hulk is placed 60–140 units from the colony; whether
+  that is within one flight was not checked).
+- A mission's lone hulk stays on the plot after the job (a field is never Spent, as in part 1).
+- The Python pages (`tools/`) and the area notes (`docs/notes/`) were not touched.
