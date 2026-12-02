@@ -36,6 +36,15 @@ public partial class OrbitView
         public Basis Rest;
         public readonly List<(Node3D Node, Transform3D Home, Vector3 Axis, float Phase, bool Debris)> Loose = new();
         public readonly Node3D?[] Pins = new Node3D?[10];
+        // part 2 (OrbitView.GraveyardWork.cs): the tumble's angle, where a ship docks (the larger half of a broken hulk), the gun mounts
+        public float Spin, DockHalfX;
+        public Vector3 DockAt;
+        public Node3D? Guns;
+        public int GunCount;
+        public readonly Node3D?[] GunHead = new Node3D?[8];
+        public readonly Sprite3D?[] GunLamp = new Sprite3D?[8];
+        public readonly MeshInstance3D?[] GunScorch = new MeshInstance3D?[8];
+        public readonly bool[] GunDead = new bool[8];
     }
 
     private readonly List<HulkNode> _hulks = new();
@@ -66,6 +75,7 @@ public partial class OrbitView
         _beamMesh = null;
         _yardPlaced = false;
         _yardZoom = 1f;
+        ClearGraveyardWork(); // OrbitView.GraveyardWork.cs
     }
 
     private static uint YardHash(string siteId, int index, int k)
@@ -121,6 +131,7 @@ public partial class OrbitView
                 DepthDrawMode = BaseMaterial3D.DepthDrawModeEnum.Disabled,
             },
         });
+        BuildGraveyardWork(); // OrbitView.GraveyardWork.cs: the job effects
     }
 
     /// <summary>The hulk's model for its maker and band (again when the test panel changes the band).</summary>
@@ -137,10 +148,28 @@ public partial class OrbitView
         node.Half = half * HulkScale;
         node.Model = model;
         node.Turn.AddChild(model, true); // a readable unique name while the old model waits to be freed
+        node.DockAt = Vector3.Zero;
+        node.DockHalfX = node.Half.X;
+        node.Guns?.QueueFree(); // the mounts sit by the hull's size: built again (OrbitView.GraveyardWork.cs)
+        node.Guns = null;
+        node.GunCount = 0;
+        var larger = 0f;
         var k = 0;
         foreach (var name in new[] { "Aft", "Fore", "Mid", "Debris" })
         {
             if (HulkModels.Part(model, name) is not { } part) continue;
+            if (hulk.Band == HulkBand.Broken && name is "Aft" or "Fore")
+            {
+                // a ship docks beside the larger half of a broken hulk
+                var box = ShipModels.Bounds(part);
+                var volume = box.Size.X * box.Size.Y * box.Size.Z;
+                if (volume > larger)
+                {
+                    larger = volume;
+                    node.DockAt = new Vector3(0f, 0f, Mathf.Clamp((part.Transform * box.GetCenter()).Z * HulkScale, -node.Half.Z, node.Half.Z));
+                    node.DockHalfX = Mathf.Clamp(box.Size.X * 0.5f * HulkScale, 2f, node.Half.X);
+                }
+            }
             var axis = new Vector3(Mathf.Sin(k * 2.1f + 0.4f), Mathf.Cos(k * 1.3f), Mathf.Sin(k * 0.7f + 1.1f)).Normalized();
             node.Loose.Add((part, part.Transform, axis, k * 1.9f, name == "Debris"));
             k++;
@@ -153,6 +182,7 @@ public partial class OrbitView
     {
         if (_yard is not { } view || _hulks.Count == 0 || _siteScene == null) return;
         var pick = Mathf.Clamp(_yardPick, 0, _hulks.Count - 1);
+        UpdateDock(view, delta); // OrbitView.GraveyardWork.cs
         for (var i = 0; i < _hulks.Count; i++)
         {
             var node = _hulks[i];
@@ -160,7 +190,10 @@ public partial class OrbitView
             node.Holder.Visible = hulk is { Lost: false, Towed: false };
             if (hulk == null) continue;
             if (hulk.Band != node.Band || hulk.Maker != node.Maker) BuildHulkModel(node, hulk);
-            node.Turn.Basis = new Basis(node.Axis, _siteTime * node.Rate) * node.Rest;
+            var free = HulkFree(i); // 0 while the flagship's tractor holds her for docking
+            node.Spin += delta * node.Rate * free;
+            node.Turn.Basis = new Basis(node.Axis, node.Spin) * node.Rest;
+            UpdateGunMounts(node, hulk);
             for (var p = 0; p < node.Loose.Count; p++)
             {
                 var (part, rest, axis, phase, debris) = node.Loose[p];
@@ -168,7 +201,7 @@ public partial class OrbitView
                 if (debris) part.Basis = new Basis(axis, _siteTime * 0.025f) * rest.Basis;
                 else
                 {
-                    var w = Mathf.Sin(_siteTime * 0.17f + phase);
+                    var w = Mathf.Sin(_siteTime * 0.17f + phase) * free;
                     part.Transform = new Transform3D(new Basis(axis, w * 0.06f) * rest.Basis, rest.Origin + axis * (w * node.Half.Z / HulkScale * 0.02f));
                 }
             }
@@ -185,23 +218,23 @@ public partial class OrbitView
 
         var picked = _hulks[pick];
         var k = _yardPlaced ? 1f - Mathf.Exp(-2.2f * delta) : 1f;
-        _yardFocus = _yardFocus.Lerp(picked.Holder.Position, k);
+        var docking = pick == _dockHulk ? _dockFly : 0f; // docked with the picked hulk: the camera frames both
+        _yardFocus = _yardFocus.Lerp(picked.Holder.Position + picked.Turn.Basis * DockLocal(picked) * (0.5f * docking), k);
         var across = 2f * Mathf.Max(picked.Half.Z, Mathf.Max(picked.Half.X, picked.Half.Y));
-        _yardZoom = Mathf.Lerp(_yardZoom, Mathf.Clamp(across * 1.15f / SiteDrawSize, 0.6f, 1.7f), k);
+        _yardZoom = Mathf.Lerp(_yardZoom, Mathf.Clamp(across * 1.15f / SiteDrawSize, 0.6f, 1.7f) * (1f + 0.2f * docking), k);
         var beside = picked.Holder.Position + new Vector3(-0.9f, -0.25f, 0.34f).Normalized() * (across * 0.55f + SiteShipLength);
         _yardShipAt = _yardShipAt.Lerp(beside, _yardPlaced ? k * 0.6f : 1f);
         _yardPlaced = true;
         _siteScene.Position = -(_siteScene.Basis * _yardFocus);
+        var to = _yardFocus - _yardShipAt; // holding: beside the picked hulk, bow on
+        var basis = to.LengthSquared() < 1e-3f ? Basis.Identity : Basis.LookingAt(to, Mathf.Abs(to.Normalized().Y) > 0.98f ? Vector3.Forward : Vector3.Up);
+        PlaceDockedShip(view, new Transform3D(basis, _yardShipAt)); // OrbitView.GraveyardWork.cs: flying in or alongside instead
         DrawScanBeams(view);
+        DrawWork(view);
     }
 
-    /// <summary>Where the flagship holds in the site scene: beside the picked hulk, bow on.</summary>
-    private Transform3D GraveyardShipSpot()
-    {
-        var to = _yardFocus - _yardShipAt;
-        var basis = to.LengthSquared() < 1e-3f ? Basis.Identity : Basis.LookingAt(to, Mathf.Abs(to.Normalized().Y) > 0.98f ? Vector3.Forward : Vector3.Up);
-        return new Transform3D(basis, _yardShipAt);
-    }
+    /// <summary>Where the flagship is in the site scene: holding beside the picked hulk, or docking / docked.</summary>
+    private Transform3D GraveyardShipSpot() => _yardShipNow;
 
     private Node3D NewPin(HulkNode node, ScanReading kind)
     {
@@ -280,8 +313,9 @@ public partial class OrbitView
         var at = node.Holder.Position;
         var turn = node.Turn.Basis;
         var half = node.Half;
-        var toHulk = at - _yardShipAt;
-        var bow = _yardShipAt + (toHulk.LengthSquared() < 1e-3f ? Vector3.Zero : toHulk.Normalized() * (SiteShipLength * 0.5f));
+        var from = _yardShipNow.Origin; // from the bow while holding off; from the ship's middle once alongside
+        var toHulk = at - from;
+        var bow = from + (toHulk.LengthSquared() < 1e-3f ? Vector3.Zero : toHulk.Normalized() * (SiteShipLength * 0.5f * (1f - _dockFly)));
         var t = _siteTime;
         Vector3 a, b;
         Color colour;
