@@ -30,7 +30,7 @@ public sealed class SpaceSite
     /// anomaly "ion_storm|…"; "" when the kind has none. Models and names key off it.</summary>
     public string Variant { get; init; } = "";
     /// <summary>Display name once identified ("Derelict C-3", "Kessa Station"); before that the view shows "Unknown contact".</summary>
-    public string Name { get; init; } = "";
+    public string Name { get; internal set; } = "";
     /// <summary>Plot position now (moving sites update it every tick: comets, rogue asteroids, drifting wrecks).</summary>
     public FixVec2 Position { get; internal set; }
     /// <summary>Rough size 1 (small) .. 5 (huge), shown while only Detected.</summary>
@@ -871,6 +871,7 @@ public sealed partial class StarSystemState
                 }
                 var ship = FindShip(course.ShipId)!;
                 var site = Site(course.SiteId)!;
+                if (HoldCourseForUndock(sim, course.Player, ship, "s:" + site.Id, SiteNameFor(course.Player, site.Id))) return; // Graveyard.cs: docked: undock first
                 var ticks = System.Math.Max(1L, TravelTicksFor(ship, ShipPosition(ship, sim.Tick), site.Position));
                 if (ship.AtSite != null) LeaveSite(sim, ship, $"set course for {SiteNameFor(course.Player, site.Id)}");
                 Depart(ship, null!, sim.Tick, ticks);
@@ -921,6 +922,9 @@ public sealed partial class StarSystemState
                 return;
             case HulkJobCommand hulkJob:
                 ApplyHulkJob(sim, hulkJob); // Graveyard.cs
+                return;
+            case HulkDockCommand hulkDock:
+                ApplyHulkDock(sim, hulkDock); // Graveyard.cs
                 return;
         }
     }
@@ -1287,6 +1291,7 @@ public sealed partial class StarSystemState
                 return command.Value is < 0 or > 1000 ? "0..1000" : null;
             case DebugSpaceField.HulkScan:
             case DebugSpaceField.HulkBand:
+            case DebugSpaceField.HulkDock:
                 return DebugHulkProblem(p, command); // Graveyard.cs
             case DebugSpaceField.FinishAwayTeam:
                 if (st.Away is not { Done: false } away) return "no away team out";
@@ -1357,6 +1362,7 @@ public sealed partial class StarSystemState
                 return;
             case DebugSpaceField.HulkScan:
             case DebugSpaceField.HulkBand:
+            case DebugSpaceField.HulkDock:
                 ApplyDebugHulk(sim, p, command); // Graveyard.cs
                 return;
         }

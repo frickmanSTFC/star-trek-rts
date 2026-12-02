@@ -36,7 +36,16 @@ public sealed record ReadingStateDef(string Id, string Text, IReadOnlyList<int> 
 /// reward line when nothing is paid.</summary>
 public sealed record HulkJobDef(string Id, string Title, string Text, string Reading, IReadOnlyList<string> States, IReadOnlyList<Weighted> Needs,
     int Seconds, int Timer, bool LoseHulk, int TimeoutHull, string Effect, bool Piece, string Gain, int LatinumMin, int LatinumMax,
-    int ResearchMin, int ResearchMax, string Salvage, string Ore, bool Survivors);
+    int ResearchMin, int ResearchMax, string Salvage, string Ore, bool Survivors)
+{
+    /// <summary>Part 2: what the ship is seen doing (GraveyardRules.JobKinds).</summary>
+    public string Kind { get; init; } = "";
+    /// <summary>Part 2: the ship must be docked with the hulk (never for a wreckage hulk: it can't be docked).</summary>
+    public bool Dock { get; init; }
+    /// <summary>Part 2: steps StepsMin..StepsMax by the hulk's hash (a job that pays items has one per item; guns: 1 + mounts).</summary>
+    public int StepsMin { get; init; } = 1;
+    public int StepsMax { get; init; } = 1;
+}
 
 /// <summary>maps/graveyard.json "graveyard".</summary>
 public sealed class GraveyardRules
@@ -55,6 +64,15 @@ public sealed class GraveyardRules
     public int GunsHullMin { get; init; }
     public int GunsHullMax { get; init; }
     public int LeakSlow { get; init; } = 3;
+    /// <summary>Part 2: gun mounts of a hulk with live guns (by its hash).</summary>
+    public int GunMountsMin { get; init; } = 2;
+    public int GunMountsMax { get; init; } = 2;
+    /// <summary>Part 2 (dock): seconds to dock (x the alongside_time lever) and to undock; docked, the range jobs of that
+    /// hulk take 1 / RangeSpeed of their time; a reactor failing on the hulk you are docked with: timeout hull x DockReactorHull.</summary>
+    public int DockSeconds { get; init; } = 20;
+    public int UndockSeconds { get; init; } = 8;
+    public int RangeSpeed { get; init; } = 1;
+    public int DockReactorHull { get; init; } = 1;
     /// <summary>The ten readings' states, indexed by (int)ScanReading (empty when the data has none for it).</summary>
     public IReadOnlyList<IReadOnlyList<ReadingStateDef>> Readings { get; init; } = Array.Empty<IReadOnlyList<ReadingStateDef>>();
     public IReadOnlyList<HulkJobDef> Jobs { get; init; } = Array.Empty<HulkJobDef>();
@@ -85,6 +103,12 @@ public sealed class GraveyardRules
 
     public static readonly IReadOnlyList<string> Effects = new[] { "", "seal", "disarm", "safe", "tow" };
 
+    /// <summary>Part 2: what a job looks like (HulkJobView.Kind).</summary>
+    public static readonly IReadOnlyList<string> JobKinds = new[] { "guns", "reactor", "leak", "cells", "cargo", "plates", "sleepers", "survivors", "data", "life", "source", "tow" };
+
+    /// <summary>Part 2: the most steps a job can have.</summary>
+    public const int MaxSteps = 8;
+
     public static string ReadingId(ScanReading r) => r.ToString().ToLowerInvariant();
 }
 
@@ -104,6 +128,7 @@ public sealed partial class GameData
         var caps = JObj(g, "capabilities");
         var risks = JObj(g, "risks");
         var story = JObj(g, "story");
+        var dock = JObj(g, "dock");
         var follow = JObj(story, "follow_up");
         var distance = JFixPair(follow, "distance", Fix64.Zero, Fix64.Zero);
         var readingsEl = JObj(g, "readings");
@@ -132,6 +157,12 @@ public sealed partial class GameData
             GunsHullMin = JPair(risks, "guns_hull", 0, 0).Min,
             GunsHullMax = JPair(risks, "guns_hull", 0, 0).Max,
             LeakSlow = JInt(risks, "leak_slow", 1),
+            GunMountsMin = JPair(risks, "gun_mounts", 2, 2).Min,
+            GunMountsMax = JPair(risks, "gun_mounts", 2, 2).Max,
+            DockSeconds = JInt(dock, "seconds", 20),
+            UndockSeconds = JInt(dock, "undock_seconds", 8),
+            RangeSpeed = JInt(dock, "range_speed", 1),
+            DockReactorHull = JInt(dock, "reactor_hull", 1),
             Readings = readings,
             Jobs = List(g, "jobs").Select(j =>
             {
@@ -140,7 +171,10 @@ public sealed partial class GameData
                 return new HulkJobDef(JStr(j, "id"), JStr(j, "title"), JStr(j, "text"), JStr(j, "reading"), JStrings(j, "states"), JWeights(j, "needs"), JInt(j, "seconds", 0),
                     JInt(j, "timer", 0), JBool(timeout, "lose_hulk"), JInt(timeout, "hull", 0), JStr(j, "effect"), JBool(j, "piece"), JStr(j, "gain"),
                     JPair(reward, "latinum", 0, 0).Min, JPair(reward, "latinum", 0, 0).Max, JPair(reward, "research", 0, 0).Min, JPair(reward, "research", 0, 0).Max,
-                    JStr(reward, "salvage"), JStr(reward, "ore"), JBool(reward, "survivors"));
+                    JStr(reward, "salvage"), JStr(reward, "ore"), JBool(reward, "survivors"))
+                {
+                    Kind = JStr(j, "kind"), Dock = JBool(j, "dock"), StepsMin = JPair(j, "steps", 1, 1).Min, StepsMax = JPair(j, "steps", 1, 1).Max,
+                };
             }).ToList(),
             Pieces = JInt(story, "pieces", 3),
             StoryResearch = JInt(story, "research", 0),
@@ -222,6 +256,9 @@ public sealed partial class GameData
                         problems.Add($"{rw}: no state can be rolled for band {b + 1} and maker {m.Id}.");
         }
         if (g.States(ScanReading.Data).All(s => !s.Piece)) problems.Add($"{w}: no data state carries a log piece.");
+        if (!Range(g.GunMountsMin, g.GunMountsMax, 1, GraveyardRules.MaxSteps - 1)) problems.Add($"{w}: risks gun_mounts needs 1 <= min <= max <= {GraveyardRules.MaxSteps - 1}.");
+        if (g.DockSeconds < 1 || g.DockSeconds > 600 || g.UndockSeconds < 1 || g.UndockSeconds > 600) problems.Add($"{w}: dock seconds and undock_seconds must be 1..600.");
+        if (g.RangeSpeed < 1 || g.RangeSpeed > 10 || g.DockReactorHull < 1 || g.DockReactorHull > 10) problems.Add($"{w}: dock range_speed and reactor_hull must be 1..10.");
         var jobs = new HashSet<string>(StringComparer.Ordinal);
         foreach (var j in g.Jobs)
         {
@@ -244,6 +281,10 @@ public sealed partial class GameData
             if (j.Salvage.Length > 0 && sites.SalvageItem(j.Salvage) == null) problems.Add($"{jw}: reward salvage '{j.Salvage}' is not in space_sites salvage.");
             if (j.Ore.Length > 0 && sites.Ore(j.Ore) == null) problems.Add($"{jw}: reward ore '{j.Ore}' is not in space_sites ore kinds.");
             if (j.Piece && j.Reading != "data") problems.Add($"{jw}: only a data job gives a log piece.");
+            if (!GraveyardRules.JobKinds.Contains(j.Kind)) problems.Add($"{jw}: kind '{j.Kind}' is not one of {string.Join(", ", GraveyardRules.JobKinds)}.");
+            if (!Range(j.StepsMin, j.StepsMax, 1, GraveyardRules.MaxSteps)) problems.Add($"{jw}: steps needs 1 <= min <= max <= {GraveyardRules.MaxSteps}.");
+            if ((j.Kind == "guns") != (j.Effect == "disarm") || (j.Kind == "tow") != (j.Effect == "tow")) problems.Add($"{jw}: kind guns goes with effect disarm, kind tow with effect tow.");
+            if (j.Dock && j.Effect is "disarm" or "tow") problems.Add($"{jw}: a disarm or tow job is done from range (no dock).");
             if (j.LatinumMax == 0 && j.ResearchMax == 0 && j.Salvage.Length == 0 && j.Ore.Length == 0 && !j.Survivors && j.Gain.Length == 0)
                 problems.Add($"{jw}: needs a reward or a gain line.");
         }

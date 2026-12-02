@@ -188,3 +188,7 @@ public sealed record HulkScanCommand(int Player, int ShipId, string SiteId, int 
 /// <summary>Start job JobId on a scanned hulk of the derelict field your flagship holds at. The same order again on the
 /// running job calls it off (its progress is lost).</summary>
 public sealed record HulkJobCommand(int Player, int ShipId, string SiteId, int Hulk, string JobId) : Command(Player);
+
+/// <summary>Graveyard part 2: dock your flagship with hulk Hulk of the derelict field it holds at (the tractor must work;
+/// never a wreckage hulk). The same order again on that hulk undocks. A course order while docked undocks first.</summary>
+public sealed record HulkDockCommand(int Player, int ShipId, string SiteId, int Hulk) : Command(Player);

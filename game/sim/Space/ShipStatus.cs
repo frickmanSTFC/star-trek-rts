@@ -89,6 +89,10 @@ public sealed partial class StarSystemState
         public long EscortTick = -1;
         /// <summary>The Graveyard (Graveyard.cs): the hulk scan and the hulk job running from this ship.</summary>
         public HulkRun? HulkScan, HulkJob;
+        /// <summary>Graveyard part 2: the hulk this ship is docking with, docked with or undocking from, and the course
+        /// ordered while docked ("" = none, "b:" + body or "s:" + site: flown when the undock is done).</summary>
+        public HulkRun? HulkDock;
+        public string DockCourse = "";
 
         // Not state: the crew factors cache (worked out from the crew above).
         public bool CrewDirty;
@@ -174,6 +178,12 @@ public sealed partial class StarSystemState
                 HulkScan?.AddToHash(ref h);
                 h.Add(HulkJob != null);
                 HulkJob?.AddToHash(ref h);
+            }
+            if (HulkDock != null) // the Graveyard, part 2
+            {
+                h.Add("gy2");
+                HulkDock.AddToHash(ref h);
+                h.Add(DockCourse);
             }
         }
     }

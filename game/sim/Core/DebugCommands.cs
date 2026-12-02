@@ -223,6 +223,8 @@ public enum DebugSpaceField
     /// <summary>The Graveyard: set a hulk's damage band at site Id: Value = hulk × 10 + band (1 scarred .. 5 wreckage); its
     /// hull becomes the band's top and its readings are rolled for the new band.</summary>
     HulkBand,
+    /// <summary>Graveyard part 2: the Target player's flagship, holding at site Id, is docked with hulk Value at once (no flying in, no guns).</summary>
+    HulkDock,
 }
 
 /// <summary>Test panel: a space-jobs edit (see <see cref="DebugSpaceField"/>).</summary>

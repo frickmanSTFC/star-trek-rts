@@ -18,7 +18,7 @@ public class GraveyardTests
 
     public GraveyardTests(ITestOutputHelper output) => _out = output;
 
-    private static GraveyardRules Rules => Campaign.Graveyard!;
+    internal static GraveyardRules Rules => Campaign.Graveyard!;
 
     private static readonly string[] Ships = { "tereshkova", "armstrong", "bastion", "meridian", "horizon", "cochrane" };
 
@@ -30,9 +30,9 @@ public class GraveyardTests
         throw new InvalidOperationException("no seed with a graveyard");
     });
 
-    private static GraveyardView View(Simulation sim, string site) => sim.System!.GraveyardOf(0, site)!;
+    internal static GraveyardView View(Simulation sim, string site) => sim.System!.GraveyardOf(0, site)!;
 
-    private static HulkView Hulk(Simulation sim, string site, int hulk) => View(sim, site).Hulks[hulk];
+    internal static HulkView Hulk(Simulation sim, string site, int hulk) => View(sim, site).Hulks[hulk];
 
     /// <summary>At the field, identified (flown to and scanned as a player would).</summary>
     private static (Simulation Sim, string Site) AtField(string? ship = "tereshkova")
@@ -45,7 +45,7 @@ public class GraveyardTests
 
     /// <summary>Puts fields next to the ship (test panel) until a hulk fits, with every hulk of it scanned. Each new field
     /// has its own seed, so its hulks differ.</summary>
-    private static (string Site, int Hulk) Find(Simulation sim, Func<HulkView, bool> fits, string what)
+    internal static (string Site, int Hulk) Find(Simulation sim, Func<HulkView, bool> fits, string what)
     {
         var sys = sim.System!;
         for (var tries = 0; tries < 150; tries++)
@@ -61,17 +61,23 @@ public class GraveyardTests
         throw new InvalidOperationException($"no hulk found: {what}");
     }
 
-    private static (string Site, int Hulk) FindJob(Simulation sim, string job, int minJobs = 1) =>
+    internal static (string Site, int Hulk) FindJob(Simulation sim, string job, int minJobs = 1) =>
         Find(sim, h => h.Jobs.Any(j => j.Id == job && !j.Done && j.TimerSeconds != 0) && h.Jobs.Count >= minJobs, job);
 
     /// <summary>Gives the ship what a job needs (test panel): crew for a division's level, medical stores, a working
-    /// tractor, room in the hold. False when the hold can't be cleared enough.</summary>
-    private static bool Equip(Simulation sim, string site, int hulk, string job)
+    /// tractor, room in the hold; part 2: docked at once with the hulk when the job needs that. False when the hold can't be
+    /// cleared enough.</summary>
+    internal static bool Equip(Simulation sim, string site, int hulk, string job)
     {
         var sys = sim.System!;
         for (var guard = 0; guard < 12; guard++)
         {
             var problem = sys.HulkJobProblem(0, site, hulk, job);
+            if (problem == "dock first") // part 2: a dock job (the test panel docks at once: no guns)
+            {
+                Debug(sim, DebugSpaceField.HulkDock, site, hulk);
+                continue;
+            }
             if (problem == null || !problem.StartsWith("needs ", StringComparison.Ordinal)) return true;
             var status = sys.StatusOf(0)!;
             void Crew(string division) => Debug(sim, DebugSpaceField.Crew, division, System.Math.Min(1000, status.CrewStart));
@@ -101,7 +107,7 @@ public class GraveyardTests
         return sim.System!.HulkJobProblem(0, site, hulk, job) == null;
     }
 
-    private static HulkJobView JobOf(Simulation sim, string site, int hulk, string job) => Hulk(sim, site, hulk).Jobs.First(j => j.Id == job);
+    internal static HulkJobView JobOf(Simulation sim, string site, int hulk, string job) => Hulk(sim, site, hulk).Jobs.First(j => j.Id == job);
 
     private static int Held(Simulation sim, string item) => sim.System!.StatusOf(0)!.Hold.Where(l => l.Item == item).Sum(l => l.Count);
 
@@ -348,7 +354,7 @@ public class GraveyardTests
             Assert.Equal(def.Timer > 0, view.TimerSeconds > 0);
 
             // What the ship can't do stays listed with the reason, and the order is refused.
-            if (view.Problem is { } why)
+            if (view.Problem is { } why && why != "dock first") // part 2: a dock job the ship could do says "dock first"
             {
                 Assert.False(view.Open);
                 Assert.Matches(@"^needs [A-Z][a-z ]+ \d+ \(you have \d+\)$", why);
@@ -505,7 +511,7 @@ public class GraveyardTests
         var lost = Hulk(sim, site, hulk);
         Assert.True(lost.Lost);
         Assert.Empty(lost.Jobs);
-        Assert.Equal(hull - Fix64.FromInt(def.TimeoutHull), sys.StatusOf(0)!.Hull);
+        Assert.Equal(hull - Fix64.FromInt(def.TimeoutHull * Rules.DockReactorHull), sys.StatusOf(0)!.Hull); // part 2: it is a dock job, and docked costs twice
         Assert.EndsWith("is lost", sys.HulkScanProblem(0, site, hulk));
         Assert.EndsWith("is lost", Refused(sim, new HulkJobCommand(0, ship.Id, site, hulk, "safe_reactor")));
         Assert.Equal(pieces - (carried ? 1 : 0), sys.GraveyardProgress(0, site)!.Value.PiecesInReach);
@@ -515,6 +521,7 @@ public class GraveyardTests
         var (site2, hulk2) = FindJob(sim, "safe_reactor");
         GoTo(sim, site2);
         Debug(sim, DebugSpaceField.Hull, null, 100);
+        Assert.True(Equip(sim, site2, hulk2, "safe_reactor")); // part 2: a dock job
         Do(sim, new HulkJobCommand(0, ship.Id, site2, hulk2, "safe_reactor"));
         Until(sim, () => JobOf(sim, site2, hulk2, "safe_reactor").Done, 200, "made safe");
         Seconds(sim, def.Timer);

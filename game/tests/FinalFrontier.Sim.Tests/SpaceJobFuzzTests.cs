@@ -22,7 +22,7 @@ internal static class SpaceFuzz
     };
 
     private static readonly string[] HulkJobs = { "wake_sleepers", "rescue_survivors", "study_life", "safe_reactor", "pull_cells", "disable_guns", "seal_leak", "carry_cargo",
-        "carry_ore", "cut_plates", "read_core", "break_lock", "take_recorder", "study_source", "tow_hulk", "tow_hulk", "nope", "" }; // the Graveyard
+        "carry_ore", "cut_plates", "read_core", "break_lock", "take_recorder", "study_source", "tow_hulk", "tow_hulk", "nope", "", "take_core" }; // the Graveyard
 
     public static Command Next(DeterministicRng rng, Simulation sim)
     {
@@ -45,8 +45,9 @@ internal static class SpaceFuzz
             var n = Chance(85) ? 4 : N(7);
             return Enumerable.Range(0, n).Select(_ => Chance(90) ? N(4) : rng.NextInt(-5, 100)).ToList();
         }
-        switch (N(12))
+        switch (N(13))
         {
+            case 12: return new HulkDockCommand(p, shipId, Site()!, Chance(90) ? N(7) : rng.NextInt(-3, 99)); // the Graveyard, part 2
             case 10: return new HulkScanCommand(p, shipId, Site()!, Chance(90) ? N(7) : rng.NextInt(-3, 99)); // the Graveyard
             case 11: return new HulkJobCommand(p, shipId, Site()!, Chance(90) ? N(7) : rng.NextInt(-3, 99), Chance(4) ? null! : Pick(HulkJobs));
             case 0: return new SiteCourseCommand(p, shipId, Site()!);
@@ -170,6 +171,18 @@ public class SpaceJobFuzzTests
                 Assert.All(field.Hulks, h => Assert.True(h.ScanPercent is >= 0f and <= 100f && h.Readings.Count == 10 && (h.Jobs.Count == 0 || (h.ScanPercent >= 100f && !h.Lost && !h.Towed))));
                 Assert.True(field.Hulks.Count(h => h.Scanning) <= 1, "one hulk at a time");
                 Assert.True(field.Hulks.Sum(h => h.Jobs.Count(j => j.Active)) <= 1, "one job at a time");
+                // Part 2: one hulk docked or docking; steps and spots in range; a dock job only runs docked.
+                Assert.True(field.Hulks.Count(h => h.Docked || h.DockProgress >= 0f) <= 1, "one dock at a time");
+                Assert.Equal(field.Hulks.FirstOrDefault(h => h.Docked || h.DockProgress >= 0f)?.Index ?? -1, field.DockedHulk);
+                foreach (var h in field.Hulks)
+                {
+                    Assert.True(h.DockProgress is -1f or (>= 0f and <= 1f) && !(h.Docked && h.DockProgress >= 0f) && (!h.Undocking || h.DockProgress >= 0f));
+                    Assert.True(!(h.Docked || h.DockProgress >= 0f) || (h.Band != HulkBand.Wreckage && !h.Lost && !h.Towed), "docked only with a hulk that is there");
+                    Assert.Equal(h.Guns, h.GunSpots.Count);
+                    Assert.All(h.Jobs, j => Assert.True(j.Steps is >= 1 and <= 8 && j.StepsDone >= 0 && j.StepsDone <= j.Steps && j.Spots.Count == j.Steps && j.Kind.Length > 0
+                        && (!j.Active || !j.NeedsDock || h.Docked) && (!j.Done || j.StepsDone == j.Steps)));
+                    Assert.All(h.Jobs.SelectMany(j => j.Spots).Concat(h.GunSpots), s => Assert.True(System.Math.Abs(s.X) <= 0.9f && System.Math.Abs(s.Y) <= 0.9f && System.Math.Abs(s.Z) <= 0.9f));
+                }
             }
         Assert.Equal(sys.Sites.Count, sys.Sites.Select(s => s.Id).Distinct().Count());
         Assert.All(sim.Players, pl => Assert.All(Enumerable.Range(0, pl.Stock.Count), r => Assert.True(pl.Stock[r] >= Fix64.Zero)));
