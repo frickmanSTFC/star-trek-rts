@@ -271,3 +271,78 @@ the picked hulk / stop its scan, Esc = close the readout (after the away-team pi
 - "OPEN" lists the capability levels a job needs from `GraveyardRules.Jobs[].Needs`; the hold room a reward takes is
   only in the sim (it shows in the CANNOT reason).
 - Not built: picking a hulk by clicking it in the 3D view (the list and 1–6 do it).
+
+## Part 2: docking, jobs you can watch, derelict missions
+
+Owner 2026-12-01: "make a few missions of a derelict ship. when we are disabling the weapons, what is the ship doing to
+'disable' them. I would like to see something happening. Also, we should try to also dock with the ships". The owner
+gave no detail; these are the lead's decisions. Numbers are placeholders in data.
+
+### Decided
+
+- **Every job is a row of steps on the hull.** A job has `Steps` (1–8, from data and the hulk's hash) and a spot on the
+  hull for each step. Progress finishes the steps one after the other, so the view can show the work moving over the
+  hull. What the ship is doing, per job kind (the view draws it; the sim only names the kind and the spots):
+  - `guns` (disable live guns): the hulk has 2–6 gun mounts. The flagship first blinds her fire control with a sensor
+    pulse (step 0, the whole hulk), then burns out one mount per step with a short precise shot. The mounts track the
+    flagship until their step is done. If the job is called off, the mounts already burnt stay dead (kept progress for
+    this job only: `StepsDone` is kept).
+  - `reactor` (make a failing reactor safe): an engineering team works at the reactor spot; steps = venting the coolant
+    lines one by one.
+  - `leak` (seal a radiation leak): one spot, a sealing beam.
+  - `cells`, `cargo`, `plates`: one item per step moves from its spot to the flagship on the tractor.
+  - `sleepers`, `survivors`: one pod or person per step comes across.
+  - `data`: a data link from the core's spot; steps = memory banks read.
+  - `life`, `source`: a study beam at the spot.
+  - `tow`: the tractor line takes hold (existing towing).
+- **Docking.** `HulkDockCommand` on a hulk whose band is Scarred, Holed or Gutted, and Broken at its larger half; never
+  Wreckage. The flagship matches the hulk's tumble and holds her steady with the tractor (the tractor must work), flies
+  in and locks on: `dock.seconds` × the `alongside_time` lever. Undocking takes `dock.undock_seconds`; a second
+  `HulkDockCommand` undocks; a course order undocks first and then leaves (the flight starts when the undock is done).
+  One hulk at a time. Docking with live guns: they fire once, as for a job. Docked on a hulk whose reactor fails: twice
+  the hull damage.
+- **What docking is for.** Jobs are `range` jobs (from where the ship holds: guns, leak, cargo, plates, tow, source) or
+  `dock` jobs (need the ship docked: sleepers, survivors, cells, data, life, reactor). A `dock` job on an undocked hulk
+  stays listed with the reason "dock first". Docked, the `range` jobs of that hulk run `dock.range_speed` times faster.
+  A hulk scan does not need docking and still works docked.
+- **Three missions about one derelict** (pool jobs in `data/missions/space_jobs.json`; each places its own lone hulk: a
+  graveyard site with one hulk whose maker, band and readings the mission fixes). A mission is only offered to a ship
+  that can do its key job (capability levels), so "missions are based on what you can do":
+  - **Silence the Guns** (needs defense 2): a gutted warship (`blade`) with live guns and a locked core. Scan her,
+    disable the guns, dock, read the core (science 3 opens the lock; without it the core is carried to a station for
+    half the reward: the mission accepts either).
+  - **Cold Sleep** (needs medical 2): a scarred hauler with people in cold sleep. Scan, dock, bring the sleepers
+    aboard, deliver them to a station or the colony.
+  - **Dead Reckoning** (needs engineering 2, tractor 2): a holed trader whose reactor is failing. Reach her and scan
+    before the timer ends, make the reactor safe, tow her to a station or the colony.
+
+### Shared API additions (names fixed)
+
+- `HulkDockCommand(int Player, int ShipId, string SiteId, int Hulk)`, the next free `CommandHash` tag.
+- `string? HulkDockProblem(int player, string siteId, int hulk)` (null = the order is accepted; it docks or undocks).
+- `HulkView` gains `bool Docked`, `float DockProgress` (0–1 while docking or undocking, −1 otherwise), `bool Undocking`,
+  `int Guns` (gun mounts, 0 = none), `IReadOnlyList<HullSpot> GunSpots`.
+- `record HullSpot(float X, float Y, float Z)` (fractions of the hull's half size, like the pins).
+- `HulkJobView` gains `string Kind` (the list above), `bool NeedsDock`, `int Steps`, `int StepsDone`,
+  `IReadOnlyList<HullSpot> Spots` (one per step).
+- `GraveyardView` gains `int DockedHulk` (−1 = not docked or docking).
+- Mission vocabulary: an action that places a lone hulk (maker, band, fixed reading states), conditions for a hulk
+  scanned / docked / a job done, and an offer gate by capability level. Debug: a field to dock at once.
+- `Version` changes when docking starts, ends or a step finishes.
+
+### Agents
+
+**SIM 2** (`game/sim/`, `game/tests/`, `data/`, "Part 2 sim side, filled in" at the end of this file): the above;
+existing graveyard behaviour and all hashes of games without these commands unchanged except where a job's step data
+must be rolled (say so); tests `GraveyardDockTests` (dock, undock, course while docked, guns fire once, reactor while
+docked, dock jobs refused undocked, range jobs faster docked, step progress, guns keep burnt mounts, each of the three
+missions played on the real rules twice with the same hashes, offer gate by capability), fuzz for the new command.
+
+**VIEW 2** (`game/scripts/` only, after SIM 2 is merged; "Part 2 view side, filled in"): the DOCK / UNDOCK button and
+state on the readout, "dock first" on jobs, step dots on a job's progress bar; the docking move in the site view (the
+hulk's tumble eases to a stop, the flagship flies from its holding place to the hulk's side, a docking tube built from
+primitives extends and its lamps turn green; the reverse to undock); the job action per kind as listed under
+"Decided": gun mounts as small turret shapes at `GunSpots` that turn to follow the flagship, the sensor pulse, a short
+bright shot and sparks per mount and the mount going dark; items riding a tractor beam to the flagship; work lights,
+sealing and study beams at their spots; a data link. All effects from primitives and `ImmediateMesh`, additive and
+unshaded like the scan beams, no new shader unless tiny. Sounds from the existing set.
