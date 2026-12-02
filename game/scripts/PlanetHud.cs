@@ -591,8 +591,8 @@ public partial class PlanetHud : CanvasLayer
                 ("I (placing)", "while placing: the building's card again"), ("R / Shift+R", "rotate while placing"),
                 ("U", "upgrade the selected building or base"), ("M", "maintain the selected building"), ("P", "pause / resume the selected building (no input, no power)"), ("X", "cancel a build or upgrade / salvage (an unfinished founded hub: the rover comes back)"),
                 ("Backspace", "cancel the bay's / shop's last order"), ("WASD, middle-drag", "pan"), ("Q / E", "turn the view"), ("Wheel", "zoom"), ("H", "fly home"), ("F1", "this list"),
-                ("F9", "test panel (dev builds): edit anything for testing"), ("Ctrl+Z", "undo the last test-panel edit"), ("Space", "pause / resume while the test panel is open"),
-                ("F9 › SKY", "force time of day, season, weather and wind (look only)"),
+                ("`", "test panel (dev builds): edit anything for testing"), ("Ctrl+Z", "undo the last test-panel edit"), ("Space", "pause / resume while the test panel is open"),
+                ("` › SKY", "force time of day, season, weather and wind (look only)"),
                 ("F3", "achievements, and the HANGAR for the cosmetics they unlock"),
                 ("F7", "graphics compare: Classic ↔ your settings, with the frame time (Settings › Graphics)"),
                 ("F8 or ` / Shift+", "debug overlay: FPS, frame graph, rendering, sim, cursor, selection (Settings › Debug) / next renderer view"),
@@ -602,12 +602,12 @@ public partial class PlanetHud : CanvasLayer
                 ("First contact", "FIRST CONTACT on a living world's card (below L5: click twice); pick before each step ends"),
                 ("Membership", "dossier: Contact → Trade partner → Candidate → Allied world; trade in the top bar tooltips"),
                 ("Ally ships", "green chevrons on the plot: ESCORT follows the flagship, SCOUT + click a body charts it"),
-                ("F9 › CIV", "spawn / edit a civilization, Standing, relations, ruins on the colony map"),
+                ("` › CIV", "spawn / edit a civilization, Standing, relations, ruins on the colony map"),
                 ("Drone Pad: L / R", "launch a drone (click a tile inside comms coverage) / recall them; a drone: R return, right-click retarget"),
                 ("G", "comms coverage on the map (also while launching or with drones selected); RELAY on the orbit strip widens it"),
                 ("SHIP (orbit)", "helm rail, or click your ship: the view follows it close up; wheel zooms; drag or Esc lets go"),
                 ("U (orbit)", "ship status: hull, systems, crew, hold, repairs (also STATUS on the rail and the HULL chip; Esc closes)"),
-                ("F9 › SPACE", "spawn sites, hull, systems, crew, hold, finish an away team (F9 works in orbit for ships that never land)"),
+                ("` › SPACE", "spawn sites, hull, systems, crew, hold, finish an away team (` works in orbit for ships that never land)"),
             },
         };
         foreach (var g in groups)
@@ -924,11 +924,11 @@ public partial class PlanetHud : CanvasLayer
         row.AddChild(research);
 
         row.AddChild(new Control { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill, MouseFilter = Control.MouseFilterEnum.Ignore });
-        // Shown once the test panel (F9) has changed anything in this game.
+        // Shown once the test panel (`) has changed anything in this game.
         _testTag = Panel(Accent, Accent, 10, 9, 2);
         _testTag.SizeFlagsVertical = Control.SizeFlags.ShrinkCenter;
         _testTag.MouseFilter = Control.MouseFilterEnum.Pass;
-        _testTag.TooltipText = "The test panel (F9) has changed this game";
+        _testTag.TooltipText = "The test panel (`) has changed this game";
         _testTag.AddChild(MakeLabel("TEST MODE", 12, new Color(0.043f, 0.059f, 0.102f)));
         _testTag.Visible = false;
         row.AddChild(_testTag);

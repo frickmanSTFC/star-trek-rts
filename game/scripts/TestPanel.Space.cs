@@ -12,7 +12,7 @@ namespace FinalFrontier;
 // set the hull (slider + presets), knock out or fix a ship system, lose / add / injure crew per division, set a hold
 // item's count, finish the running away team (rolled, or a set outcome). Every edit is a DebugSpaceCommand through
 // Apply (Simulation.DebugProblem first); hull, crew and hold edits undo from the value before the edit. The panel
-// opens on this tab in orbit for a ship that never lands (F9 works there; PlanetDriver.cs).
+// opens on this tab in orbit for a ship that never lands (` works there; PlanetDriver.cs).
 public partial class TestPanel
 {
     private int _spaceKind = (int)SiteKind.Derelict;

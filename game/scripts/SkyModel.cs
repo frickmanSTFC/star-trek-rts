@@ -125,7 +125,7 @@ public static class SkyModel
 }
 
 /// <summary>
-/// The test panel's SKY overrides (F9 › SKY). Render-only: they change what the surface, the globe and the feed show,
+/// The test panel's SKY overrides (` › SKY). Render-only: they change what the surface, the globe and the feed show,
 /// never the sim (Climate keeps returning its own values, and gameplay effects follow those).
 /// </summary>
 public sealed class SkyOverride

@@ -18,7 +18,7 @@ public partial class PlanetDriver
     private ColorRect _jackEdge = null!;
 
     /// <summary>The automatic raid a minute after landing. Off since owner 2026-11-13 ("stop jack from attacking our base
-    /// for now"); flip to true to bring it back. F9 › MAP › SUMMON JACK still starts one on demand.</summary>
+    /// for now"); flip to true to bring it back. ` › MAP › SUMMON JACK still starts one on demand.</summary>
     private const bool JackRaidsEveryGame = false;
 
     private void UpdateJackUi(double delta)

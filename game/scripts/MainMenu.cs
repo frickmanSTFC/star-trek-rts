@@ -280,7 +280,7 @@ public partial class MainMenu : Node3D
             _settingsBack = Page.Title;
             ShowPage(Page.Settings);
         });
-        MenuRow(buttons, "DEBUG", "The sandbox as before: saved world and seed, world chooser (F2), test panel (F9)", false, false, StartDebug);
+        MenuRow(buttons, "DEBUG", "The sandbox as before: saved world and seed, world chooser (F2), test panel (`)", false, false, StartDebug);
         MenuRow(buttons, "QUIT", "", false, false, () => GetTree().Quit());
 
         column.AddChild(Spacer());

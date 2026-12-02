@@ -573,7 +573,7 @@ public partial class PlanetDriver
                   $"wind {windMs:0} m/s toward {SkyModel.Compass(windDeg)}, gusts {gust:0}\n" +
                   $"Visibility {Mathf.RoundToInt(visibility * 100)}% · cloud {Mathf.RoundToInt(cloud * 100)}% · humidity {Mathf.RoundToInt(_siteClimate.HumidityPct.ToFloat())}%\n" +
                   $"Ground: snow {Mathf.RoundToInt(_skyField.SnowAt(tile) * 100)}% · wet {Mathf.RoundToInt(_skyField.WetAt(tile) * 100)}%" +
-                  (forced ? "\nTest panel (F9 › SKY) is overriding the sky: render only, the game's own weather still applies" : "");
+                  (forced ? "\nTest panel (` › SKY) is overriding the sky: render only, the game's own weather still applies" : "");
         _hud.ShowSky(main, sub, tip, glyph, forced);
     }
 }

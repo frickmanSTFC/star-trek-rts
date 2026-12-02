@@ -76,7 +76,7 @@ public partial class PlanetDriver : Node3D, ITestHost
     /// <summary>The game's data (the sim's: the test panel can tune it while the game runs).</summary>
     private GameData _data => _sim.Data;
 
-    // Test panel (F9, dev builds only): null in release exports.
+    // Test panel (`, dev builds only): null in release exports.
     private TestPanel? _test;
     private System.Action<int>? _pick; // the panel asked for a map tile (teleport, place at cursor)
     private string _pickPrompt = "";
@@ -1257,7 +1257,7 @@ public partial class PlanetDriver : Node3D, ITestHost
         if (MissionInput(@event)) return; // N mission log, Y comms card; Esc closes them (PlanetDriver.Missions.cs)
         if (_test != null && @event is InputEventKey { Pressed: true, Echo: false } testKey)
         {
-            if (testKey.Keycode == Key.F9)
+            if (testKey.Keycode == Key.Quoteleft)
             {
                 if (_inOrbit && !SpaceShip) _hud.PushEvent("The test panel works on the surface: press O first", new Color(1f, 0.7f, 0.42f));
                 else
