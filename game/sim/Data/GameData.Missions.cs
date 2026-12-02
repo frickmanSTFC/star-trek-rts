@@ -81,7 +81,10 @@ public sealed partial class GameData
         ["crew"] = new[] { "division", "at_least", "below" },
         ["hold"] = new[] { "item", "count" },
         // The Graveyard (docs/graveyard-contract.md): a derelict field bound as a site.
-        ["graveyard"] = new[] { "site", "state", "count" },
+        ["graveyard"] = new[] { "site", "state", "count", "job" },
+        // Graveyard part 2: what the ship can do now (an offer gate), and the flagship in port (a station, or a colony ship at its colony).
+        ["capability"] = new[] { "id", "level" },
+        ["port"] = Array.Empty<string>(),
     };
 
     /// <summary>space_site states: detected / identified (what the player knows), at (the flagship holds there),
@@ -100,8 +103,10 @@ public sealed partial class GameData
 
     /// <summary>graveyard states: scanned (hulks of the field the player has scanned; count, or all of them), pieces (log
     /// pieces held; count, or the story's), story (the player knows what happened there). An active job fails when too
-    /// few pieces are left in the field.</summary>
-    public static readonly IReadOnlyList<string> MissionGraveyardStates = new[] { "scanned", "pieces", "story" };
+    /// few pieces are left in the field.
+    /// Part 2: docked (the flagship is docked with a hulk of it), job (the job named by job was done on a hulk of it; an
+    /// active job fails when that can no longer be).</summary>
+    public static readonly IReadOnlyList<string> MissionGraveyardStates = new[] { "scanned", "pieces", "story", "docked", "job" };
 
     /// <summary>bind_site picks: nearest (to the flagship) or random (by the hash) of the sites of that kind the player knows.</summary>
     public static readonly IReadOnlyList<string> MissionSitePicks = new[] { "nearest", "random" };
@@ -133,6 +138,8 @@ public sealed partial class GameData
         ["load_cargo"] = new[] { "id", "label", "from", "to" },
         // Space jobs (Missions/MissionSpaceJobs.cs).
         ["place_space_site"] = new[] { "kind", "variant", "bind", "near", "min", "max", "again", "pods", "hold_room", "target", "cold_reactor", "known" },
+        // Graveyard part 2: a lone hulk (a graveyard site with one hulk of that maker and band; readings = "reading:state" it is fixed to).
+        ["place_hulk"] = new[] { "bind", "maker", "band", "readings", "near", "min", "max" },
         ["hand_over"] = new[] { "site" },
         ["civ"] = new[] { "at", "awareness", "incident", "settle" },
         ["bind_site"] = new[] { "as", "kind", "pick" },
@@ -497,7 +504,7 @@ public sealed partial class GameData
             {
                 foreach (var a in source.Stages.SelectMany(s => s.OnEnter))
                     if (a.Kind is "bind_body" or "bind_ship" && a.F("as") == name) bound.Add((a.Kind == "bind_body" ? BodyRefTag : ShipRefTag) + name);
-                    else if ((a.Kind == "bind_site" && a.F("as") == name) || (a.Kind == "place_space_site" && a.F("bind") == name)) bound.Add(SiteRefTag + name);
+                    else if ((a.Kind == "bind_site" && a.F("as") == name) || (a.Kind is "place_space_site" or "place_hulk" && a.F("bind") == name)) bound.Add(SiteRefTag + name);
                 if (SpaceSiteTriggerBinds(source.Trigger, name)) bound.Add(SiteRefTag + name);
             }
             if (!bound.Contains(name)) bound.Add(name);
@@ -535,7 +542,7 @@ public sealed partial class GameData
         Cond(m.Trigger);
         foreach (var s in m.Stages)
             foreach (var a in s.OnEnter)
-                if (a.Kind is "place_site" or "place_tiles" or "place_space_site" && a.F("bind") is { } b) names.Add(b);
+                if (a.Kind is "place_site" or "place_tiles" or "place_space_site" or "place_hulk" && a.F("bind") is { } b) names.Add(b);
                 else if (a.Kind is "bind_body" or "bind_ship" or "bind_site" && a.F("as") is { } n) names.Add(n);
         foreach (var (_, name) in m.Imports) names.Add(name);
         return names;
@@ -785,6 +792,15 @@ public sealed partial class GameData
                 CheckSpaceRef(c.F("site"), SiteRefTag, cw, bound, problems);
                 if (c.F("state") is not { } gs || !MissionGraveyardStates.Contains(gs)) problems.Add($"{cw}: state must be one of {string.Join(", ", MissionGraveyardStates)}.");
                 CheckNumber(c.Fields, "count", cw, problems, positive: true);
+                if ((c.F("state") == "job") != (c.F("job") != null)) problems.Add($"{cw}: job goes with state job (and state job needs it).");
+                else if (c.F("job") is { } gj && Graveyard != null && Graveyard.Job(gj) == null) problems.Add($"{cw}: job '{gj}' is not a graveyard job.");
+                break;
+            case "capability":
+                if (c.F("id") is not { } cap || !GraveyardRules.Capabilities.Contains(cap)) problems.Add($"{cw}: id must be one of {string.Join(", ", GraveyardRules.Capabilities)}.");
+                CheckNumber(c.Fields, "level", cw, problems, positive: true);
+                if (c.F("level") == null || (c.F("id") != "hold" && c.I("level", 0) > 3)) problems.Add($"{cw}: needs level (1..3; hold: free containers).");
+                break;
+            case "port":
                 break;
             case "space_tally":
             {
@@ -913,6 +929,32 @@ public sealed partial class GameData
                 {
                     if (!bound.Contains(b)) bound.Add(b);
                     bound.Add(SiteRefTag + b);
+                }
+                break;
+            }
+            case "place_hulk":
+            {
+                if (Graveyard is not { } yard || SpaceSites?.Kind(Space.SiteKind.Graveyard) == null) problems.Add($"{aw}: needs the graveyard rules (maps/graveyard.json).");
+                else
+                {
+                    if (yard.Maker(a.F("maker") ?? "") == null) problems.Add($"{aw}: maker '{a.F("maker")}' is not a graveyard maker.");
+                    if (yard.Bands.All(x => x.Id != a.F("band"))) problems.Add($"{aw}: band '{a.F("band")}' is not one of {string.Join(", ", yard.Bands.Select(x => x.Id))}.");
+                    var seen = new HashSet<string>(StringComparer.Ordinal);
+                    foreach (var pair in a.L("readings"))
+                    {
+                        var parts = pair.Split(':');
+                        var reading = Enum.GetValues<Space.ScanReading>().Where(r => parts.Length == 2 && GraveyardRules.ReadingId(r) == parts[0]).Select(r => (Space.ScanReading?)r).FirstOrDefault();
+                        if (reading is not { } rr || yard.States(rr).All(x => x.Id != parts[1]) || !seen.Add(parts[0])) problems.Add($"{aw}: readings '{pair}' must be reading:state of the graveyard readings, each reading once.");
+                    }
+                }
+                if (a.F("near") is { } hn && !MissionSiteNear.Contains(hn) && (!bound.Contains(hn) || !(bound.Contains(BodyRefTag + hn) || bound.Contains(SiteRefTag + hn))))
+                    problems.Add($"{aw}: near '{hn}' is not one of {string.Join(", ", MissionSiteNear)} or a body or space-site binding.");
+                if (a.I("max", 0) <= 0 || a.I("max", 0) < a.I("min", 0) || a.I("max", 0) > 2000) problems.Add($"{aw}: needs max (map units, 1..2000) at least min.");
+                if (a.F("bind") is not { } hb || !SnakeId.IsMatch(hb) || MissionBuiltInRefs.Contains(hb)) problems.Add($"{aw}: needs bind (a lower-case id, not base/hub).");
+                else
+                {
+                    if (!bound.Contains(hb)) bound.Add(hb);
+                    bound.Add(SiteRefTag + hb);
                 }
                 break;
             }

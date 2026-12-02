@@ -282,7 +282,7 @@ public sealed partial class Simulation
         if (command is SetCourseCommand or LongRangeScanCommand or SystemSatelliteCommand or ObservationPostCommand
             or FirstContactCommand or ContactChoiceCommand or MembershipCommand or AllyShipOrderCommand
             or SiteCourseCommand or SiteScanCommand or SiteWorkCommand or AwayTeamCommand or AwayTeamChoiceCommand
-            or ShipRepairCommand or ShipHoldCommand or HulkScanCommand or HulkJobCommand)
+            or ShipRepairCommand or ShipHoldCommand or HulkScanCommand or HulkJobCommand or HulkDockCommand)
         {
             if (System == null) Refuse(command, "no star system");
             else System.Apply(this, command);

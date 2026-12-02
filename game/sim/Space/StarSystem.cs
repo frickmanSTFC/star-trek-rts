@@ -776,6 +776,7 @@ public sealed partial class StarSystemState
                     return;
                 }
                 var ship = FindShip(course.ShipId)!;
+                if (HoldCourseForUndock(sim, course.Player, ship, "b:" + course.BodyId, NameFor(course.Player, course.BodyId))) return; // Graveyard.cs: docked: undock first
                 var ticks = ship.AtBody != null ? TravelTicksFor(ship, ship.AtBody, course.BodyId)
                     : TravelTicksFor(ship, ShipPosition(ship, sim.Tick), Body(course.BodyId)!.Position);
                 if (ship.AtSite != null)
@@ -820,7 +821,7 @@ public sealed partial class StarSystemState
                 ApplyContact(sim, command); // Contact.cs
                 return;
             case SiteCourseCommand or SiteScanCommand or SiteWorkCommand or AwayTeamCommand or AwayTeamChoiceCommand
-                or ShipRepairCommand or ShipHoldCommand or HulkScanCommand or HulkJobCommand:
+                or ShipRepairCommand or ShipHoldCommand or HulkScanCommand or HulkJobCommand or HulkDockCommand:
                 ApplySpaceJobs(sim, command); // SpaceSites.cs
                 return;
         }

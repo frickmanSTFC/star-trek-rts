@@ -68,6 +68,17 @@ public sealed partial class MissionBook
                 if (EventLost(sys, p, run, child) is { } why) return why;
             return null;
         }
+        if (c.Kind == "any" && c.Children.Count > 0 && c.Children.All(x => x.Kind == "graveyard")) // part 2: every way is lost
+        {
+            string? last = null;
+            foreach (var child in c.Children)
+                if ((last = EventLost(sys, p, run, child)) == null) return null;
+            return last;
+        }
+        if (c.Kind == "graveyard" && c.F("state") is "job" or "docked") // part 2: the hulk is gone, or the job can't be done any more
+            return SiteRef(run, c.F("site")) is not { } yard ? null
+                : c.F("state") == "docked" ? sys.NoHulkToDock(yard) && !sys.HulkDocked(p, yard) ? "the hulk is lost" : null
+                : sys.HulkJobLost(yard, c.F("job") ?? "") ? "the job can't be done any more" : null;
         if (c.Kind == "graveyard") // the Graveyard: too few log pieces left (hulks lost, towed away, read by another ship)
             return c.F("state") is "pieces" or "story" && SiteRef(run, c.F("site")) is { } field && sys.GraveyardProgress(p, field) is { } gp
                 && gp.PiecesInReach < (c.F("state") == "pieces" ? c.I("count", gp.PiecesNeeded) : gp.PiecesNeeded)
@@ -85,10 +96,14 @@ public sealed partial class MissionBook
     /// <summary>The space-job conditions, or null when the kind isn't one (then the space chains' run).</summary>
     private MissionEval? SpaceJobCheck(int p, MissionRun? run, int obj, MissionCondDef c, List<Binding>? bind)
     {
-        if (c.Kind is not ("space_site" or "hull" or "crew" or "hold" or "space_tally" or "graveyard")) return null;
+        if (c.Kind is not ("space_site" or "hull" or "crew" or "hold" or "space_tally" or "graveyard" or "capability" or "port")) return null;
         if (Sys is not { } sys) return MissionEval.No;
         switch (c.Kind)
         {
+            case "capability": // Graveyard part 2: what the ship can do now (an offer gate)
+                return MissionEval.Of(sys.Capability(p, c.F("id") ?? "") >= c.I("level", 1));
+            case "port":
+                return MissionEval.Of(sys.InPort(p));
             case "space_site":
             {
                 if (c.F("bind") is { } name)
@@ -109,7 +124,10 @@ public sealed partial class MissionBook
             }
             case "graveyard":
             {
-                if (SiteRef(run, c.F("site")) is not { } id || sys.GraveyardProgress(p, id) is not { } gp) return MissionEval.No;
+                if (SiteRef(run, c.F("site")) is not { } id) return MissionEval.No;
+                if (c.F("state") == "docked") return MissionEval.Of(sys.HulkDocked(p, id));
+                if (c.F("state") == "job") return MissionEval.Of(sys.HulkJobDone(id, c.F("job") ?? ""));
+                if (sys.GraveyardProgress(p, id) is not { } gp) return MissionEval.No;
                 return c.F("state") switch
                 {
                     "scanned" => MissionEval.Count(gp.Scanned, c.I("count", gp.Hulks)),
@@ -220,10 +238,23 @@ public sealed partial class MissionBook
     /// <summary>The space-job actions; false when the kind isn't one.</summary>
     private bool SpaceJobAct(int p, MissionRun run, MissionActionDef a)
     {
-        if (a.Kind is not ("place_space_site" or "bind_site" or "damage" or "lose_crew" or "give_crew" or "hold_add" or "hand_over" or "civ")) return false;
+        if (a.Kind is not ("place_space_site" or "bind_site" or "damage" or "lose_crew" or "give_crew" or "hold_add" or "hand_over" or "civ" or "place_hulk")) return false;
         if (Sys is not { } sys || _sim == null) return true;
         switch (a.Kind)
         {
+            case "place_hulk": // Graveyard part 2: a lone hulk the mission fixes (maker, band, reading states)
+            {
+                if (a.F("bind") is not { } name || System.Enum.TryParse<HulkBand>(a.F("band"), true, out var band) is false) return true;
+                if (run.Find(name) is { Site: { } placed } && sys.Site(placed) != null) return true; // placed already
+                var min = Fix64.FromInt(System.Math.Max(0, a.I("min", 0)));
+                var max = Fix64.FromInt(System.Math.Max(1, a.I("max", 100)));
+                // A colony ship's hulk lies near its colony (its jobs stay within reach of it); a space ship's near the ship.
+                var near = PlaceNear(p, run, a.F("near") ?? (SpaceChain ? "ship" : "colony"), ref min, ref max);
+                if (sys.SpawnLoneHulk(a.F("maker") ?? "", band, a.L("readings"), near, min, max) is not { } site) return true;
+                sys.MissionDetectSite(p, site.Id);
+                run.Bind(new Binding { Name = name, Site = site.Id, Text = site.Name });
+                return true;
+            }
             case "place_space_site":
             {
                 if (a.F("bind") is not { } name || SpaceSiteRules.KindOf(a.F("kind")) is not { } kind) return true;

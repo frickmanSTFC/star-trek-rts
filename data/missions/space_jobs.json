@@ -1,5 +1,5 @@
 {
-  "_notes_space_jobs": "Space jobs, phase 1 (docs/space-jobs-contract.md; design page docs/mockups/space-jobs): side jobs of the pool chain space_jobs (rules.json \"pool\": true), offered to every chain's players in a game with a star system, from the sites their long-range scans have found (a space_site trigger binds the site; a colony ship is offered only sites within maps space_sites colony_reach_seconds of its colony's body). At most rules.max_side_active side jobs at once (counted with the chain's own); an offer lapses after offer_seconds. A pool job fails when the ship is crippled or its away team is called back; failing costs only the reward (hull damage and crew lost stay). Rewards: a ship that never lands gets grants into its stock and research where observation research goes; a colony ship as its colony's missions. Phase 2 (asteroids, mining, selling, towing): pay_dirt (mine two containers of ore and sell 60), ice_run (60 deuterium from an ice asteroid, sold or dropped), tow_job (take a derelict, worked out or not, in tow and deliver it); declined or lapsed offers come back after the pool chain's return_seconds. Phase 3 (events, maps/events.json): rogue_rock (turn a rogue asteroid aside), catch_the_comet (sample a comet's tail while it is active), pods_in_the_dark (pick up 3 lifepods before their air runs out), dead_stick (power a stranded ship and escort it to its destination; some calls are bait), into_the_storm (record 60 research at an ion storm); such a job fails when its event can no longer be done (the rock struck, the comet left, too few pods left, the ship was bait or its crew died, the storm dispersed). All numbers are placeholders.",
+  "_notes_space_jobs": "Space jobs, phase 1 (docs/space-jobs-contract.md; design page docs/mockups/space-jobs): side jobs of the pool chain space_jobs (rules.json \"pool\": true), offered to every chain's players in a game with a star system, from the sites their long-range scans have found (a space_site trigger binds the site; a colony ship is offered only sites within maps space_sites colony_reach_seconds of its colony's body). At most rules.max_side_active side jobs at once (counted with the chain's own); an offer lapses after offer_seconds. A pool job fails when the ship is crippled or its away team is called back; failing costs only the reward (hull damage and crew lost stay). Rewards: a ship that never lands gets grants into its stock and research where observation research goes; a colony ship as its colony's missions. Phase 2 (asteroids, mining, selling, towing): pay_dirt (mine two containers of ore and sell 60), ice_run (60 deuterium from an ice asteroid, sold or dropped), tow_job (take a derelict, worked out or not, in tow and deliver it); declined or lapsed offers come back after the pool chain's return_seconds. Phase 3 (events, maps/events.json): rogue_rock (turn a rogue asteroid aside), catch_the_comet (sample a comet's tail while it is active), pods_in_the_dark (pick up 3 lifepods before their air runs out), dead_stick (power a stranded ship and escort it to its destination; some calls are bait), into_the_storm (record 60 research at an ion storm); such a job fails when its event can no longer be done (the rock struck, the comet left, too few pods left, the ship was bait or its crew died, the storm dispersed). Graveyard part 2 (docs/graveyard-contract.md): three jobs about one derelict ship, each offered only to a ship that can do its key job (a capability trigger) and after a while (time); accepting places a lone hulk (place_hulk: near the ship, or near the colony for a colony ship): cold_sleep (medical 2: scan, dock, bring the sleepers aboard, reach a station or the colony), silence_the_guns (defense 2: scan, disable the guns, dock, break the lock of the core or take the core aboard), dead_reckoning (engineering 2 and tractor 2: scan, make the failing reactor safe, tow her to a station or the colony). They fail when the hulk is lost or the job can no longer be done. All numbers are placeholders.",
   "missions": [
     { "id": "quiet_hulk", "chain": "space_jobs", "kind": "side", "title": "The Quiet Hulk", "giver": "science",
       "trigger": { "space_site": { "kind": "derelict", "variant": "unknown", "state": "detected", "bind": "hulk" } },
@@ -243,6 +243,110 @@
               "hint": "A hulk with a readable core or a flight recorder holds one piece. The job on its card says what your ship needs to read it." } ],
           "next": "complete" } ],
       "rewards": [ { "grant": { "latinum": 40 } }, { "research": { "points": 60 } } ],
-      "debrief": "Three logs, one story. Control has the course from the last of them, and so do we." }
+      "debrief": "Three logs, one story. Control has the course from the last of them, and so do we." },
+
+    { "id": "cold_sleep", "chain": "space_jobs", "kind": "side", "title": "Cold Sleep", "giver": "science",
+      "trigger": { "all": [ { "capability": { "id": "medical", "level": 2 } }, { "time": { "after_seconds": 240 } } ] },
+      "briefing": "A hauler is adrift not far from us, and something aboard her is still drawing power: sleep pods, Reyes thinks, with people in them. We have the medical stores to wake them. Find her, dock, and bring them out.",
+      "stages": [
+        { "id": "identify", "title": "Find the hauler",
+          "on_enter": [ { "place_hulk": { "bind": "hulk", "maker": "hauler", "band": "scarred", "readings": ["life:cold_sleep"], "min": 60, "max": 140 } },
+            { "marker": { "at": "hulk", "label": "Hauler adrift" } } ],
+          "objectives": [
+            { "id": "scan", "text": "Fly within range of {hulk} and scan it", "cond": { "space_site": { "site": "hulk", "state": "identified" } },
+              "hint": "Set course for the contact, then SCAN from within range." } ],
+          "next": "scan" },
+        { "id": "scan", "title": "Scan her",
+          "objectives": [
+            { "id": "scanned", "text": "Scan the hulk: all three passes", "cond": { "graveyard": { "site": "hulk", "state": "scanned" } },
+              "hint": "Hold at the hulk and SCAN her. The focus beam finds the sleepers." } ],
+          "next": "dock" },
+        { "id": "dock", "title": "Dock with her",
+          "objectives": [
+            { "id": "docked", "text": "Dock with the hulk", "cond": { "any": [ { "graveyard": { "site": "hulk", "state": "docked" } }, { "graveyard": { "site": "hulk", "state": "job", "job": "wake_sleepers" } } ] },
+              "hint": "DOCK: the tractor holds her steady while the ship flies in and locks on (20 s). The tractor must work." } ],
+          "next": "sleepers" },
+        { "id": "sleepers", "title": "Bring the sleepers aboard",
+          "objectives": [
+            { "id": "aboard", "text": "Bring the sleepers aboard", "cond": { "graveyard": { "site": "hulk", "state": "job", "job": "wake_sleepers" } },
+              "hint": "The job Sleepers on her card: Medical 2, done docked, one pod at a time. The hold needs room for those the crew has no place for." } ],
+          "next": "deliver" },
+        { "id": "deliver", "title": "Take them home",
+          "objectives": [
+            { "id": "port", "text": "Bring them to a station or the colony", "cond": { "port": {} },
+              "hint": "Fly to a station (a colony ship: or into orbit of its colony) and set down those riding in the hold." } ],
+          "next": "complete" } ],
+      "rewards": [ { "grant": { "latinum": 50 } }, { "hold_add": { "item": "medical", "count": 1 } } ],
+      "debrief": "They went to sleep expecting to wake at the end of a cargo run. Reyes is telling them what year it is, gently." },
+
+    { "id": "silence_the_guns", "chain": "space_jobs", "kind": "side", "title": "Silence the Guns", "giver": "control",
+      "trigger": { "all": [ { "capability": { "id": "defense", "level": 2 } }, { "time": { "after_seconds": 480 } } ] },
+      "briefing": "A warship is adrift near us with nobody aboard, and her automatic guns still track whatever comes close. Her computer core is locked. Quiet the guns from range, dock, and get what that core holds.",
+      "stages": [
+        { "id": "identify", "title": "Find the warship",
+          "on_enter": [ { "place_hulk": { "bind": "hulk", "maker": "blade", "band": "gutted", "readings": ["weapons:live", "data:core_locked"], "min": 60, "max": 140 } },
+            { "marker": { "at": "hulk", "label": "Warship adrift" } } ],
+          "objectives": [
+            { "id": "scan", "text": "Fly within range of {hulk} and scan it", "cond": { "space_site": { "site": "hulk", "state": "identified" } },
+              "hint": "Set course for the contact, then SCAN from within range. Holding there is safe: her guns only fire at a ship that starts work on her or docks." } ],
+          "next": "scan" },
+        { "id": "scan", "title": "Scan her",
+          "objectives": [
+            { "id": "scanned", "text": "Scan the hulk: all three passes", "cond": { "graveyard": { "site": "hulk", "state": "scanned" } },
+              "hint": "Hold at the hulk and SCAN her. A scan is always safe." } ],
+          "next": "guns" },
+        { "id": "guns", "title": "Quiet the guns",
+          "objectives": [
+            { "id": "guns", "text": "Disable her automatic guns", "cond": { "graveyard": { "site": "hulk", "state": "job", "job": "disable_guns" } },
+              "hint": "The job Quiet the Guns (Defense 2): a sensor pulse blinds her fire control, then one mount is burnt out at a time. Mounts already burnt stay dead if you call it off." } ],
+          "next": "dock" },
+        { "id": "dock", "title": "Dock with her",
+          "objectives": [
+            { "id": "docked", "text": "Dock with the hulk", "cond": { "any": [ { "graveyard": { "site": "hulk", "state": "docked" } },
+              { "graveyard": { "site": "hulk", "state": "job", "job": "break_lock" } }, { "graveyard": { "site": "hulk", "state": "job", "job": "take_core" } } ] },
+              "hint": "DOCK: the tractor holds her steady while the ship flies in and locks on (20 s)." } ],
+          "next": "core" },
+        { "id": "core", "title": "The locked core",
+          "objectives": [
+            { "id": "core", "text": "Break the lock on her core, or cut the core free and take it aboard", "cond": { "any": [
+              { "graveyard": { "site": "hulk", "state": "job", "job": "break_lock" } }, { "graveyard": { "site": "hulk", "state": "job", "job": "take_core" } } ] },
+              "hint": "Break the Lock needs Science 3 and reads her log here. Without it, Take the Core: a station pays for it unread, about half as much." } ],
+          "next": "complete" } ],
+      "rewards": [ { "grant": { "latinum": 40 } }, { "research": { "points": 40 } } ],
+      "debrief": "Nobody had switched those guns off in a very long time. Moreau wants to know who she was guarding against." },
+
+    { "id": "dead_reckoning", "chain": "space_jobs", "kind": "side", "title": "Dead Reckoning", "giver": "ops",
+      "trigger": { "all": [ { "capability": { "id": "engineering", "level": 2 } }, { "capability": { "id": "tractor", "level": 2 } }, { "time": { "after_seconds": 720 } } ] },
+      "briefing": "A trader is adrift with her reactor running away. Okafor says the hull is worth saving if someone cools that core first. Find her, make the reactor safe, and tow her in.",
+      "stages": [
+        { "id": "identify", "title": "Find the trader",
+          "on_enter": [ { "place_hulk": { "bind": "hulk", "maker": "trader", "band": "holed", "readings": ["energy:reactor_failing", "structure:sound"], "min": 60, "max": 140 } },
+            { "marker": { "at": "hulk", "label": "Trader adrift" } } ],
+          "objectives": [
+            { "id": "scan", "text": "Fly within range of {hulk} and scan it", "cond": { "space_site": { "site": "hulk", "state": "identified" } },
+              "hint": "Set course for the contact, then SCAN from within range." } ],
+          "next": "scan" },
+        { "id": "scan", "title": "Scan her",
+          "objectives": [
+            { "id": "scanned", "text": "Scan the hulk: all three passes", "cond": { "graveyard": { "site": "hulk", "state": "scanned" } },
+              "hint": "Hold at the hulk and SCAN her. When the deep sweep reads the reactor its clock starts: five minutes." } ],
+          "next": "reactor" },
+        { "id": "reactor", "title": "Cold the core",
+          "objectives": [
+            { "id": "safe", "text": "Make her reactor safe before it fails", "cond": { "graveyard": { "site": "hulk", "state": "job", "job": "safe_reactor" } },
+              "hint": "DOCK, then the job Cold the Core (Engineering 2, 60 s): the coolant lines are vented one by one. Docked when it fails costs twice the hull." } ],
+          "next": "tow" },
+        { "id": "tow", "title": "Take her in tow",
+          "objectives": [
+            { "id": "tow", "text": "Take the hulk in tow", "cond": { "graveyard": { "site": "hulk", "state": "job", "job": "tow_hulk" } },
+              "hint": "The job Bring Her Home (Tractor 2). Docked it is quicker. Flights are slower with a hulk on the line." } ],
+          "next": "deliver" },
+        { "id": "deliver", "title": "Bring her in",
+          "objectives": [
+            { "id": "towed", "text": "Deliver the hulk to a station or the colony", "cond": { "space_tally": { "keys": ["tow:station", "tow:colony"], "count": 1 } },
+              "hint": "Fly to a station (or a colony ship's colony body) and DROP the tow from the hold." } ],
+          "next": "complete" } ],
+      "rewards": [ { "grant": { "latinum": 60 } }, { "research": { "points": 40 } } ],
+      "debrief": "Reactor cold, hull on the line, nobody hurt. Okafor says that is how it is supposed to go and almost never does." }
   ]
 }
