@@ -124,6 +124,9 @@ public partial class TestPanel
                 finishScan.SizeFlagsHorizontal = SizeFlags.ExpandFill;
                 hulkRow.AddChild(finishScan);
                 _content.AddChild(hulkRow);
+                // part 2: the flagship (holding at this field) is docked with the hulk at once: no flying in, no guns, no tractor check
+                _content.AddChild(MakeButton("Dock with it at once", Blue, () =>
+                    Apply($"space: docked with hulk {_spaceHulk + 1} of {picked}", new DebugCommand[] { SpaceCommand(DebugSpaceField.HulkDock, picked, _spaceHulk) }, null), 0, 30));
                 var bands = Grid(5);
                 foreach (var band in Enum.GetValues<HulkBand>())
                     bands.AddChild(MakeButton(band.ToString(), band <= HulkBand.Holed ? Green : band <= HulkBand.Broken ? Yellow : Red, () =>

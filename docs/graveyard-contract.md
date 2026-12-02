@@ -489,3 +489,61 @@ Planet-only games and the balance runner are untouched.
   that is within one flight was not checked).
 - A mission's lone hulk stays on the plot after the job (a field is never Spent, as in part 1).
 - The Python pages (`tools/`) and the area notes (`docs/notes/`) were not touched.
+
+## Part 2 view side, filled in
+
+Built by the VIEW 2 agent (2026-12-01). Render-only; `dotnet build` green; **not seen in Godot** (list in
+`docs/notes/godot-checks.md`, "Graveyard part 2 view"). No sim code changed.
+
+**Files** (all `game/scripts/`).
+- `OrbitView.GraveyardWork.cs` (new, partial `OrbitView`, no public members): the docking move (`UpdateDock`,
+  `PlaceDockedShip`, the tube rig), gun mounts (`UpdateGunMounts`), the job effects (`DrawWork` / `DrawJob` through one
+  `ImmediateMesh` "WorkFx": additive, unshaded, no depth write, **no depth test**), the item that rides the tractor.
+  Constant `DockGap` 11 (hull flank to the docked ship's centre line).
+- `OrbitView.Graveyard.cs`: the tumble is now an angle that is added to (so it can ease to a stop), the ship's place comes
+  from `PlaceDockedShip`, the camera's focus and zoom widen while docked with the picked hulk, the scan beams start at the
+  ship's real place; `HulkNode` holds the dock spot and the mounts.
+- `GraveyardPanel.cs`: event `DockPressed`; `Show(view, picked, scanProblem, dockProblem, rules, area)` (one new argument).
+- `PlanetDriver.Graveyard.cs`: `OrderHulkDock`, the K key, `HulkDockProblem` read with the scan problem, step and lock-on
+  sounds. `SpaceOrders.HulkDock(sim, player, shipId, siteId, hulk, when)` (problem check first).
+- `TestPanel.Space.cs`: "Dock with it at once" (`DebugSpaceField.HulkDock`, Id = site, Value = hulk).
+- `SystemPlot.Sites.cs` and the readout's title: "1 HULK" for a lone derelict.
+
+**Keys.** **K** = dock with the picked hulk / undock (D was asked for but turns the view in orbit, as A / W / S do).
+
+**Readout.** A DOCK / BREAK OFF / UNDOCKING / UNDOCK button under the scan bar (greyed with `HulkDockProblem` as its
+tooltip; a click then says why), "DOCKING n %" / "UNDOCKING n %" with a bar (marks at 25 % and 80 %), "DOCKED · LOCKED ON";
+the hulk's pill reads "DOCKED 62%" and its title "· DOCKED". Jobs: a "DOCK JOB" tag (`NeedsDock`), "· n STEPS" on the
+OPEN line, a tick on the bar where each step ends, "STEP n OF m" while it runs; a called-off guns job keeps a grey bar.
+
+**Docking in the site view.** One number follows the sim (`DockProgress`, 1 − it while undocking, 1 while `Docked`; at
+most 0.8 a second, so a dock at once still plays): 0–25 % the tumble eases to a stop (a faint tractor beam holds her),
+15–80 % the flagship flies to the nearer flank and turns parallel, 80–100 % the tube extends from the ship; two lamps
+blink amber and turn steady green at `Docked`. Alongside, the ship is placed in the hulk's own frame. A broken hulk is
+docked beside the larger of Aft / Fore (by its mesh box).
+
+**Gun mounts.** `Guns` turrets (a base, a head with two barrels, a red lamp) in the hulk's frame at `GunSpots`; live
+ones aim at the flagship; a mount is dead (drooping, lamp off, a dark scorch) once its step is done or its shot has landed.
+
+**What each job kind shows** (at the running step's spot; the shot and item timing come from `Progress`, `Steps`, `Seconds`).
+
+| Kind | Seen |
+|---|---|
+| `guns` step 0 | a faint cone and three cyan rings running from the bow and opening over the hulk, three times |
+| `guns` later steps | an orange bracket closing on the mount and a thin aiming line; 1.5 s before the step ends a short bright shot and a flash; then sparks, and the mount is dark |
+| `cells`, `cargo`, `plates`, `sleepers`, `survivors` | a soft blue tractor beam and one item per step riding to the ship (amber cell, brown box, grey plate, pale pod) |
+| `reactor` | a pulsing glow cooling from orange to dark over the steps, three blinking work lights, the step's vent lines |
+| `leak` | a flickering green sealing beam and a shrinking violet glow |
+| `data` | a thin link with dashes running from the core to the ship, a ring at the core |
+| `life`, `source` | a small scanning fan (green / pink) sweeping a framed area |
+| `tow` | a tractor line from the stern that widens and a ring closing on the spot |
+
+**Sounds** (existing set). A step finished: `ui/place` pitched down (guns, items, tow) or `ui/click` pitched up (the
+rest); locked on: `ui/place`; the job's end keeps part 1's chime. No new feed lines: the ship log already writes
+docking, docked, undocking, clear, and every job line.
+
+**Not built / to know.**
+- Spots are fractions of the hull's box, so a mount or an effect can sit inside the model or just off it; the effects
+  are drawn through the hull so they always show.
+- The approach is a straight line (no path round the hull). The tube is a plain cylinder with a collar.
+- Picking a hulk by clicking it in the 3D view is still not built.

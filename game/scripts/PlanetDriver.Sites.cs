@@ -780,7 +780,7 @@ public partial class PlanetDriver
             ToggleShipStatus();
             return true;
         }
-        if (key.Keycode != Key.Escape) return GraveyardKey(key); // G, 1-6, S at a derelict field (PlanetDriver.Graveyard.cs)
+        if (key.Keycode != Key.Escape) return GraveyardKey(key); // G, 1-6, S, K at a derelict field (PlanetDriver.Graveyard.cs)
         if (_pickSite != null)
         {
             _pickSite = null;

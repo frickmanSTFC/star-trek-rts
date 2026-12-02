@@ -26,6 +26,9 @@ public partial class GraveyardPanel : Control
     /// <summary>The scan button: scan the picked hulk, or stop its scan.</summary>
     public event Action? ScanPressed;
 
+    /// <summary>Part 2: the DOCK / UNDOCK button of the picked hulk.</summary>
+    public event Action? DockPressed;
+
     /// <summary>A job's START / CALL OFF (job id).</summary>
     public event Action<string>? JobPressed;
 
@@ -61,8 +64,11 @@ public partial class GraveyardPanel : Control
     private GraveyardView? _view;
     private GraveyardRules? _rules;
     private int _picked;
-    private string? _scanProblem;
+    private string? _scanProblem, _dockProblem;
     private string _key = "";
+    private Label? _dockText;
+    private CivMeter? _dockMeter;
+    private int _dockShown = int.MinValue;
     private Vector2 _builtFor;
     private Rect2 _area;
     private float _s = 1f;
@@ -88,8 +94,9 @@ public partial class GraveyardPanel : Control
     private float Width => Mathf.Max(_panel!.Size.X, _panel.CustomMinimumSize.X);
 
     /// <summary>Every frame: the field (null hides the panel), the picked hulk's index, why its scan can't start (the
-    /// sim's HulkScanProblem), the job rules (for what a job needs) and the open viewscreen in viewport pixels.</summary>
-    public void Show(GraveyardView? view, int picked, string? scanProblem, GraveyardRules? rules, Rect2 area)
+    /// sim's HulkScanProblem), why it can't be docked with or undocked from (HulkDockProblem), the job rules (for what a
+    /// job needs) and the open viewscreen in viewport pixels.</summary>
+    public void Show(GraveyardView? view, int picked, string? scanProblem, string? dockProblem, GraveyardRules? rules, Rect2 area)
     {
         if (view == null || view.Hulks.Count == 0)
         {
@@ -101,14 +108,15 @@ public partial class GraveyardPanel : Control
         var screen = GetViewportRect().Size;
         if (area.Size.X < 200 || area.Size.Y < 160) area = new Rect2(Vector2.Zero, screen);
         picked = Math.Clamp(picked, 0, view.Hulks.Count - 1);
-        var changed = !ReferenceEquals(view, _view) || picked != _picked || scanProblem != _scanProblem;
+        var changed = !ReferenceEquals(view, _view) || picked != _picked || scanProblem != _scanProblem || dockProblem != _dockProblem;
         _view = view;
         _picked = picked;
         _scanProblem = scanProblem;
+        _dockProblem = dockProblem;
         _rules = rules;
         if (changed || screen != _builtFor || area != _area || _panel == null)
         {
-            var key = KeyOf(view, picked, scanProblem);
+            var key = KeyOf(view, picked, scanProblem, dockProblem);
             if (key != _key || screen != _builtFor || area != _area || _panel == null)
             {
                 _key = key;
@@ -123,20 +131,21 @@ public partial class GraveyardPanel : Control
     }
 
     /// <summary>Everything the panel shows that does not move every tick.</summary>
-    private static string KeyOf(GraveyardView v, int picked, string? scanProblem)
+    private static string KeyOf(GraveyardView v, int picked, string? scanProblem, string? dockProblem)
     {
         var sb = new StringBuilder(256);
-        sb.Append(v.SiteId).Append('|').Append(v.Title).Append('|').Append(picked).Append('|').Append(scanProblem).Append('|')
+        sb.Append(v.SiteId).Append('|').Append(v.Title).Append('|').Append(picked).Append('|').Append(scanProblem).Append('|').Append(dockProblem).Append('|')
             .Append(v.LogPieces).Append('/').Append(v.LogPiecesNeeded).Append(v.StoryKnown ? v.StoryText : "").Append('|');
         foreach (var c in GraveyardRules.Capabilities) sb.Append(v.Capabilities.TryGetValue(c, out var level) ? level : 0).Append(',');
         foreach (var h in v.Hulks)
-            sb.Append('|').Append(h.Name).Append(h.BandKnown ? (int)h.Band * 1000 + h.HullPercent : -1).Append(h.Lost ? 'L' : h.Towed ? 'T' : h.Scanning ? 'S' : h.ScanPercent >= 100f ? 'D' : '-');
+            sb.Append('|').Append(h.Name).Append(h.BandKnown ? (int)h.Band * 1000 + h.HullPercent : -1).Append(h.Lost ? 'L' : h.Towed ? 'T' : h.Scanning ? 'S' : h.ScanPercent >= 100f ? 'D' : '-')
+                .Append(h.Docked ? 'K' : h.DockProgress < 0f ? '-' : h.Undocking ? 'U' : 'I');
         var p = v.Hulks[picked];
         sb.Append('#').Append(p.Origin).Append(p.ActivePass is { } pass ? (int)pass : -1).Append(p.ScanPercent > 0f ? '+' : '0');
         foreach (var r in p.Readings) sb.Append(r.Known ? r.Text : "?").Append(r.Level).Append(';');
         foreach (var j in p.Jobs)
             sb.Append('#').Append(j.Id).Append(j.Open ? 'O' : 'x').Append(j.Active ? 'A' : '-').Append(j.Done ? 'D' : '-').Append(j.Problem).Append(j.Seconds).Append(j.Reward)
-                .Append(j.TimerSeconds < 0 ? 'n' : j.TimerSeconds == 0 ? 'z' : 't');
+                .Append(j.TimerSeconds < 0 ? 'n' : j.TimerSeconds == 0 ? 'z' : 't').Append(j.NeedsDock ? 'k' : '-').Append(j.Steps).Append('/').Append(j.Active ? 0 : j.StepsDone);
         return sb.ToString();
     }
 
@@ -156,6 +165,14 @@ public partial class GraveyardPanel : Control
             if (_scanText != null)
                 _scanText.Text = h.Lost ? "LOST" : h.Towed ? "TOWED AWAY" : h.ScanPercent >= 100f ? "SCAN 100 % · COMPLETE" : $"SCAN {Mathf.FloorToInt(h.ScanPercent)} %";
         }
+        var dock = h.Docked ? -2 : h.DockProgress < 0f ? -1 : Mathf.RoundToInt(h.DockProgress * 200f);
+        if (dock != _dockShown)
+        {
+            _dockShown = dock;
+            if (_dockMeter != null) _dockMeter.Fraction = h.DockProgress;
+            if (_dockText != null)
+                _dockText.Text = h.Docked ? "DOCKED · LOCKED ON" : h.DockProgress < 0f ? "" : $"{(h.Undocking ? "UNDOCKING" : "DOCKING")} {Mathf.FloorToInt(h.DockProgress * 100f)} %";
+        }
         for (var i = 0; i < _jobRows.Count; i++)
         {
             var (index, meter, timer) = _jobRows[i];
@@ -166,7 +183,7 @@ public partial class GraveyardPanel : Control
             _jobShown[i] = stamp;
             if (meter != null) meter.Fraction = job.Progress;
             if (timer != null)
-                timer.Text = job.Active ? $"WORKING · {Mathf.CeilToInt((1f - job.Progress) * job.Seconds)} S LEFT{(job.TimerSeconds > 0 ? $" · TIMER {Clock(job.TimerSeconds)}" : "")}"
+                timer.Text = job.Active ? $"WORKING · {(job.Steps > 1 ? $"STEP {Math.Min(job.StepsDone + 1, job.Steps)} OF {job.Steps} · " : "")}{Mathf.CeilToInt((1f - job.Progress) * job.Seconds)} S LEFT{(job.TimerSeconds > 0 ? $" · TIMER {Clock(job.TimerSeconds)}" : "")}"
                     : job.TimerSeconds > 0 ? $"TIME LEFT {Clock(job.TimerSeconds)}" : "TOO LATE";
         }
     }
@@ -180,6 +197,9 @@ public partial class GraveyardPanel : Control
         _scanText = null;
         _scanMeter = null;
         _scanShown = -1;
+        _dockText = null;
+        _dockMeter = null;
+        _dockShown = int.MinValue;
         _jobRows.Clear();
         _jobShown.Clear();
         if (_view is not { } v) return;
@@ -205,7 +225,7 @@ public partial class GraveyardPanel : Control
         // ---- the field and its hulks
         var head = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         head.AddThemeConstantOverride("separation", P(6));
-        var bar = Bar(HelmScreen.Rust, $"{v.Title.ToUpperInvariant()} · {v.Hulks.Count} HULKS", F(16));
+        var bar = Bar(HelmScreen.Rust, $"{v.Title.ToUpperInvariant()} · {v.Hulks.Count} {(v.Hulks.Count == 1 ? "HULK" : "HULKS")}", F(16));
         bar.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         head.AddChild(bar);
         var close = Pill("×", HelmScreen.Lavender, true, () => Closed?.Invoke(), "Close (Esc); G opens it again");
@@ -222,9 +242,10 @@ public partial class GraveyardPanel : Control
             var index = i;
             var state = x.Lost ? "LOST" : x.Towed ? "TOWED" : x.BandKnown ? $"{x.Band.ToString().ToUpperInvariant()} {x.HullPercent}%" : "?";
             if (x is { Lost: false, Towed: false } && x.ScanPercent >= 100f) state += " ✓";
+            if (x.Docked) state = x.BandKnown ? $"DOCKED {x.HullPercent}%" : "DOCKED"; // the band still shows as the pill's colour
             var colour = x.Lost || x.Towed || !x.BandKnown ? Grey : BandColour(x.Band);
             var pill = Pill($"{(i == _picked ? "▸ " : "")}{x.Name} · {state}", i == _picked ? HelmScreen.Ink : colour, false, () => HulkPicked?.Invoke(index),
-                $"{x.Name}: {(x.BandKnown ? $"{x.Band}, hull {x.HullPercent}%" : "not scanned yet")}{(x.Scanning ? " · scanning" : "")} (key {i + 1})");
+                $"{x.Name}: {(x.BandKnown ? $"{x.Band}, hull {x.HullPercent}%" : "not scanned yet")}{(x.Scanning ? " · scanning" : "")}{(x.Docked ? " · we are docked with her" : "")} (key {i + 1})");
             pill.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             pill.ClipText = true;
             list.AddChild(pill);
@@ -232,7 +253,7 @@ public partial class GraveyardPanel : Control
         root.AddChild(list);
 
         // ---- the picked hulk and its scan
-        root.AddChild(Text($"HULK {h.Name}", F(17), HelmScreen.Ink, true));
+        root.AddChild(Text(h.Docked ? $"HULK {h.Name} · DOCKED" : $"HULK {h.Name}", F(17), h.Docked ? HelmScreen.Green : HelmScreen.Ink, true));
         var origin = Text(h.Lost ? "Lost with everything aboard." : h.Towed ? "Towed away: a derelict of its own on the plot now." : h.Origin.Length > 0 ? h.Origin : "Not scanned yet. A grey contact.",
             F(13), h.Origin.Length > 0 && !h.Lost ? HelmScreen.Lavender : Grey);
         origin.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -253,11 +274,29 @@ public partial class GraveyardPanel : Control
         _scanMeter = new CivMeter { Colour = h.ActivePass is { } p2 ? PassColour(p2) : HelmScreen.Cyan, Marks = new[] { 0.3f, 0.7f }, CustomMinimumSize = new Vector2(0, P(6)) };
         root.AddChild(_scanMeter);
 
+        // ---- part 2: dock with her / undock, and how far along that is
+        var dockRow = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        dockRow.AddThemeConstantOverride("separation", P(8));
+        var moving = h.DockProgress >= 0f;
+        var dock = Pill(h.Docked ? "UNDOCK" : moving ? (h.Undocking ? "UNDOCKING" : "BREAK OFF") : "DOCK", h.Docked || moving ? HelmScreen.Peach : HelmScreen.Sky, _dockProblem != null, () => DockPressed?.Invoke(),
+            _dockProblem ?? (h.Docked ? "Undock from her (K)" : moving ? "Break the docking off: the ship backs away (K)"
+                : "Dock: the tractor holds her steady, the ship comes alongside and locks on. Dock jobs need it; her other jobs run faster (K)"));
+        Sfx.Tag(dock, "none"); // the driver plays confirm or the refusal
+        dockRow.AddChild(dock);
+        _dockText = Text("", F(13), h.Docked ? HelmScreen.Green : Amber, true);
+        dockRow.AddChild(_dockText);
+        root.AddChild(dockRow);
+        if (moving)
+        {
+            _dockMeter = new CivMeter { Colour = Amber, Marks = new[] { 0.25f, 0.8f }, CustomMinimumSize = new Vector2(0, P(6)) }; // tumble stopped, alongside, then the tube
+            root.AddChild(_dockMeter);
+        }
+
         // ---- the rest scrolls
         _scroll = new ScrollContainer
         {
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled,
-            CustomMinimumSize = new Vector2(0, Mathf.Max(P(120), height - P(150) - P(30) * ((v.Hulks.Count + 2) / 3))),
+            CustomMinimumSize = new Vector2(0, Mathf.Max(P(120), height - P(190) - P(30) * ((v.Hulks.Count + 2) / 3))),
             MouseFilter = MouseFilterEnum.Pass,
         };
         var body = new VBoxContainer { MouseFilter = MouseFilterEnum.Pass, SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -336,11 +375,12 @@ public partial class GraveyardPanel : Control
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         title.ClipText = true;
         top.AddChild(title);
+        if (job.NeedsDock && !job.Done) top.AddChild(Text("DOCK JOB", F(11), HelmScreen.Sky, true)); // a small tag: it is done docked
         if (!job.Done)
         {
             var id = job.Id;
             var button = Pill(job.Active ? "CALL OFF" : "START", job.Active ? HelmScreen.Peach : HelmScreen.Cyan, !job.Open, () => JobPressed?.Invoke(id),
-                job.Problem ?? (job.Active ? "Call the job off: its progress is lost" : $"Start: {job.Seconds} s of work at the field"));
+                job.Problem ?? (job.Active ? job.Kind == "guns" ? "Call the job off: the mounts already burnt out stay dead" : "Call the job off: its progress is lost" : $"Start: {job.Seconds} s of work at the field"));
             Sfx.Tag(button, "none");
             top.AddChild(button);
         }
@@ -349,7 +389,7 @@ public partial class GraveyardPanel : Control
         text.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         col.AddChild(text);
         var line = job.Done ? $"DONE ✓{(job.Reward.Length > 0 ? $" · {job.Reward}" : "")}"
-            : job.Open ? $"OPEN{NeedsText(job.Id)} · {job.Seconds} S{(job.Reward.Length > 0 ? $" · {job.Reward}" : "")}"
+            : job.Open ? $"OPEN{NeedsText(job.Id)} · {job.Seconds} S{(job.Steps > 1 ? $" · {job.Steps} STEPS{(job.StepsDone > 0 && !job.Active ? $" ({job.StepsDone} DONE)" : "")}" : "")}{(job.Reward.Length > 0 ? $" · {job.Reward}" : "")}"
             : $"CANNOT: {job.Problem ?? "not now"}";
         var need = Text(line, F(12), colour, true);
         need.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -357,9 +397,11 @@ public partial class GraveyardPanel : Control
         if (job.Done) return;
         CivMeter? meter = null;
         Label? timer = null;
-        if (job.Active)
+        if (job.Active || job.Progress > 0f) // a guns job that was called off keeps its burnt mounts
         {
-            meter = new CivMeter { Colour = HelmScreen.Cyan, CustomMinimumSize = new Vector2(0, P(6)) };
+            var marks = new float[Math.Max(0, job.Steps - 1)]; // a tick where each step ends
+            for (var i = 0; i < marks.Length; i++) marks[i] = (i + 1f) / job.Steps;
+            meter = new CivMeter { Colour = job.Active ? HelmScreen.Cyan : Grey, Marks = marks, CustomMinimumSize = new Vector2(0, P(6)) };
             col.AddChild(meter);
         }
         if (job.Active || job.TimerSeconds >= 0)

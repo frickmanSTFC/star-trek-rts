@@ -81,6 +81,15 @@ public static class SpaceOrders
         return null;
     }
 
+    /// <summary>Graveyard part 2: dock with a hulk, or undock from the one the ship is docked or docking with.</summary>
+    public static string? HulkDock(Simulation sim, int player, int shipId, string siteId, int hulk, long when)
+    {
+        if (sim.System is not { } sys) return NoSystem;
+        if (sys.HulkDockProblem(player, siteId, hulk) is { } why) return why;
+        sim.Schedule(when, new HulkDockCommand(player, shipId, siteId, hulk));
+        return null;
+    }
+
     /// <param name="action">"sell", "drop", "jettison" or "hire".</param>
     public static string? Hold(Simulation sim, int player, int shipId, string action, string item, int count, long when)
     {

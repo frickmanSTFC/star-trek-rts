@@ -748,7 +748,7 @@ public partial class PlanetDriver : Node3D, ITestHost
         if (_system.State != null && _system.Flagship != null) // the ship status screen (PlanetDriver.Sites.cs)
             rail.Add(new HelmAction("space:status", "U", "STATUS", Colour: _statusScreen.IsOpen ? HelmScreen.Cyan : _status is { Band: >= HullBand.Damaged } ? HelmScreen.Red : null, Tip: "Hull, systems, crew and hold (U)"));
         if (YardShowing) // the derelict field's readout (PlanetDriver.Graveyard.cs)
-            rail.Add(new HelmAction("yard:panel", "G", "HULKS", Colour: _yardClosed ? null : HelmScreen.Cyan, Tip: "The field's hulks, readings and jobs (G) · 1-6 pick a hulk · S scan"));
+            rail.Add(new HelmAction("yard:panel", "G", "HULKS", Colour: _yardClosed ? null : HelmScreen.Cyan, Tip: "The field's hulks, readings and jobs (G) · 1-6 pick a hulk · S scan · K dock / undock"));
         _helm.SetRail(rail);
 
         // Panel and title per display.

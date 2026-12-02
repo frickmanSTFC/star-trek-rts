@@ -171,7 +171,7 @@ public partial class SystemPlot
                 var report = sys.SiteReportFor(source.Player, s.Id);
                 var title = report?.Title is { Length: > 0 } t ? t : k < SiteKnowledge.Identified ? "Unknown contact" : s.Name;
                 var text = k < SiteKnowledge.Identified ? $"UNKNOWN · SIZE ~{s.Size}" : $"{title.ToUpperInvariant()} · {KindWord(s.Kind)}";
-                if (s.Kind == SiteKind.Graveyard && sys.GraveyardProgress(source.Player, s.Id) is { } yard) text += $" · {yard.Hulks} HULKS";
+                if (s.Kind == SiteKind.Graveyard && sys.GraveyardProgress(source.Player, s.Id) is { } yard) text += yard.Hulks == 1 ? " · 1 HULK" : $" · {yard.Hulks} HULKS";
                 if (k == SiteKnowledge.Spent) text += " · SPENT";
                 else if (sys.SiteScanShare(source.Player, s.Id) is { } share) text += $" · SCANNING {Mathf.RoundToInt(Mathf.Clamp(share.ToFloat(), 0f, 1f) * 100)} %";
                 else if (sys.SiteWorkProgress(source.Player, s.Id) is { } work) text += $" · {work.Label.ToUpperInvariant()} {Mathf.RoundToInt(Mathf.Clamp(work.Share.ToFloat(), 0f, 1f) * 100)} %";
